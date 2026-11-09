@@ -90,17 +90,17 @@
   color: var(--color-champagne);
   cursor: pointer;
 }
-.nav__toggle span, .nav__toggle span::before, .nav__toggle span::after {
-  display: block; width: 18px; height: 1px; margin: auto;
+.nav__toggle .nav__burger, .nav__toggle .nav__burger::before, .nav__toggle .nav__burger::after {
+  display: block; width: 18px; height: 1.5px; margin: auto; border-radius: 1px;
   background: currentColor; position: relative;
   transition: transform var(--dur) var(--ease), opacity var(--dur);
 }
-.nav__toggle span::before, .nav__toggle span::after { content: ""; position: absolute; left: 0; }
-.nav__toggle span::before { top: -6px; }
-.nav__toggle span::after { top: 6px; }
-.nav__toggle[aria-expanded="true"] span { background: transparent; }
-.nav__toggle[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
-.nav__toggle[aria-expanded="true"] span::after { transform: translateY(-6px) rotate(-45deg); }
+.nav__toggle .nav__burger::before, .nav__toggle .nav__burger::after { content: ""; position: absolute; left: 0; }
+.nav__toggle .nav__burger::before { top: -5px; }
+.nav__toggle .nav__burger::after { top: 5px; }
+.nav__toggle[aria-expanded="true"] .nav__burger { background: transparent; }
+.nav__toggle[aria-expanded="true"] .nav__burger::before { transform: translateY(5px) rotate(45deg); }
+.nav__toggle[aria-expanded="true"] .nav__burger::after { transform: translateY(-5px) rotate(-45deg); }
 
 @media (max-width: 860px) {
   .nav__links {

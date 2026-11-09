@@ -81,6 +81,21 @@
       }
     });
   }
+  // Auch der Untertitel zerfällt Buchstabe für Buchstabe im Rauch
+  var subEl = document.querySelector(".hero__sub");
+  if (subEl) {
+    var subText = subEl.textContent;
+    subEl.setAttribute("aria-label", subText);
+    subEl.textContent = "";
+    for (var si = 0; si < subText.length; si++) {
+      var ss = document.createElement("span");
+      ss.className = "ch";
+      ss.setAttribute("aria-hidden", "true");
+      ss.textContent = subText[si];
+      subEl.appendChild(ss);
+      letters.push(ss);
+    }
+  }
 
   if (reduceMotion.matches) return;
 
@@ -121,10 +136,6 @@
 
     // Szene 1: Hinweis, Untertitel und Ornament verschwinden zuerst
     el.hint.style.opacity = 1 - seg(p, 0, 0.04);
-    var fadeSub = seg(p, 0.03, 0.14);
-    el.sub.style.opacity = 1 - fadeSub;
-    el.orn.style.opacity = 1 - fadeSub;
-    el.sub.style.transform = "translateY(" + (-fadeSub * 30) + "px)";
 
     // Szene 1 → 2: die Kerze geht aus, das Licht flackert noch zweimal auf
     var tOut = seg(p, 0.02, 0.07);
@@ -208,7 +219,7 @@
   var smoke = (function () {
     var canvas = el.smoke, ctx = canvas.getContext("2d");
     var dpr = 1, W = 0, H = 0, parts = [], wisps = [], sprites = {};
-    var state = { p: 0 }, running = false, start = performance.now(), letterHit = [], wick0 = { x: 0, y: 0 }, rise = 300;
+    var state = { p: 0 }, running = false, start = performance.now(), letterHit = [], ornHit = 1, wick0 = { x: 0, y: 0 }, rise = 300;
     var BORN0 = 0.04, LIFE = 0.2, PUFF = 0.13;
 
     // Weicher runder Rauchfleck als Vorlage
@@ -259,6 +270,7 @@
       title.style.opacity = prevT;
 
       var tb = title.getBoundingClientRect();
+      var hb = el.hero.getBoundingClientRect();
 
       // Docht in Ruhestellung merken: der Rauch bleibt dort, auch wenn die Kerze später wegfährt
       var r = el.candle.getBoundingClientRect();
@@ -277,9 +289,12 @@
         var lr = span.getBoundingClientRect();
         return hitAt(lr.left - box.left + lr.width / 2, lr.top - box.top + lr.height * 0.6, 0);
       });
+      var orb = el.orn.getBoundingClientRect();
+      ornHit = hitAt(orb.left - box.left + orb.width / 2, orb.top - box.top + orb.height / 2, 0);
 
-      var x0 = Math.max(0, Math.floor(tb.left - box.left - 20)), y0 = Math.max(0, Math.floor(tb.top - box.top - 20));
-      var w = Math.min(off.width - x0, Math.ceil(tb.width + 40)), h = Math.min(off.height - y0, Math.ceil(tb.height + 40));
+      // Abtastbereich: Titel und Untertitel zusammen
+      var x0 = Math.max(0, Math.floor(hb.left - box.left - 20)), y0 = Math.max(0, Math.floor(tb.top - box.top - 20));
+      var w = Math.min(off.width - x0, Math.ceil(hb.width + 40)), h = Math.min(off.height - y0, Math.ceil(hb.bottom - tb.top + 40));
       parts = [];
       wisps = [];
       if (w <= 0 || h <= 0) return;
@@ -356,6 +371,7 @@
         var h = letterHit[i];
         letters[i].style.opacity = h == null ? 1 : (1 - seg(p, h - 0.004, h + 0.045)).toFixed(3);
       }
+      el.orn.style.opacity = (1 - seg(p, ornHit - 0.01, ornHit + 0.05)).toFixed(3);
     }
 
     return {
