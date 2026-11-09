@@ -1,0 +1,236 @@
+/* ==========================================================
+   Basis, Typografie, Bausteine (Buttons, Cards, Formulare)
+   ========================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Feines Rauschen über allem: wirkt wie Samt und Papier */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+img, svg { max-width: 100%; }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p { margin: 0; }
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 1px solid var(--color-antique-gold);
+  outline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+/* Kleine Versal-Zeile über Überschriften */
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-antique-gold);
+}
+
+.editorial {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: var(--step-1);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+/* Goldene Ornamentlinie mit Raute */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--color-antique-gold);
+  width: min(280px, 70%);
+}
+.ornament::before, .ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-antique-gold));
+}
+.ornament::after { background: linear-gradient(90deg, var(--color-antique-gold), transparent); }
+.ornament span {
+  width: 7px; height: 7px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  --btn-bg: var(--color-burgundy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-antique-gold);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 55%),
+    var(--btn-bg);
+  color: var(--color-ivory);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+  transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn:hover {
+  --btn-bg: var(--color-wine);
+  box-shadow: var(--glow-gold);
+  transform: translateY(-1px);
+}
+.btn .arrow { transition: transform var(--dur) var(--ease); }
+.btn:hover .arrow { transform: translateX(4px); }
+
+.btn--ghost {
+  --btn-bg: transparent;
+  background: transparent;
+  border-color: var(--color-gold-soft);
+  color: var(--color-champagne);
+  box-shadow: none;
+}
+.btn--ghost:hover { --btn-bg: transparent; background: rgba(177, 138, 85, 0.08); border-color: var(--color-antique-gold); }
+
+.btn--small { min-height: 40px; padding: 0 18px; font-size: 0.7rem; }
+
+/* ---------- Cards ---------- */
+.card {
+  position: relative;
+  padding: var(--space-4) var(--space-3);
+  border: var(--border-gold);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(112, 31, 50, 0.22), transparent 70%),
+    var(--color-espresso-deep);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.card:hover { transform: translateY(-4px); border-color: var(--color-antique-gold); }
+
+/* Papier: helle Karte mit Textur, z. B. Rollenkarte */
+.paper {
+  position: relative;
+  color: var(--color-ink);
+  background:
+    radial-gradient(140% 90% at 20% 10%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(120% 120% at 100% 100%, rgba(140, 90, 50, 0.22), transparent 60%),
+    var(--color-ivory);
+  border-radius: 3px;
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.85);
+}
+.paper::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.2 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Formularfelder ---------- */
+.field { display: grid; gap: 8px; }
+.field label {
+  font-size: var(--step--1);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-antique-gold);
+}
+.input, .select {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-gold-faint);
+  border-bottom-color: var(--color-gold-soft);
+  background: rgba(23, 15, 14, 0.75);
+  color: var(--color-ivory);
+  font: inherit;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  appearance: none;
+}
+.input::placeholder { color: rgba(233, 213, 185, 0.4); font-style: italic; }
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--color-wine);
+  box-shadow: 0 0 0 3px rgba(112, 31, 50, 0.55);
+}
+.select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-antique-gold) 50%),
+    linear-gradient(135deg, var(--color-antique-gold) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 52%, calc(100% - 16px) 52%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 44px;
+}
+.select option { background: var(--color-espresso); color: var(--color-ivory); }
+
+/* Auswahl-Chips (z. B. Stimmung) */
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice span {
+  display: inline-flex; align-items: center;
+  min-height: 42px; padding: 0 18px;
+  border: 1px solid var(--color-gold-faint);
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+  color: var(--color-champagne);
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+.choice input:checked + span {
+  background: var(--color-burgundy);
+  border-color: var(--color-antique-gold);
+  color: var(--color-ivory);
+}
+.choice input:focus-visible + span { outline: 1px solid var(--color-antique-gold); outline-offset: 3px; }
