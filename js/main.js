@@ -96,7 +96,7 @@
   if (!stage) return;
   function q(name) { return stage.querySelector('[data-el="' + name + '"]'); }
   var el = {
-    red: q("red"), glow: q("glow"), hero: q("hero"), orn: q("orn"), sub: q("sub"),
+    red: q("red"), glow: q("glow"), manor: q("manor"), hero: q("hero"), orn: q("orn"), sub: q("sub"),
     candle: q("candle"), hint: q("hint"), env: q("env"), flap: q("flap"),
     invite: q("invite"), sealL: q("sealL"), sealR: q("sealR"), note: q("note"),
     finale: q("finale"), bar: q("bar")
@@ -150,6 +150,9 @@
     // Hintergrund wird von Espresso zu Oxblood
     var tFinale = seg(p, 0.84, 0.95);
     el.red.style.opacity = (seg(p, 0.16, 0.4) * 0.9 * (1 - tFinale * 0.4)).toFixed(3);
+
+    // Szene 3: das Herrenhaus taucht im Hintergrund auf
+    el.manor.style.opacity = (seg(p, 0.26, 0.42) * 0.8 * (1 - seg(p, 0.6, 0.76) * 0.45) * (1 - tFinale)).toFixed(3);
 
     // Szene 3: Umschlag kommt herein
     var t3 = ease(seg(p, 0.3, 0.46));

@@ -5,12 +5,25 @@
   position: relative;
   padding-block: var(--space-6);
   background: var(--bg);
+  overflow-x: clip;
 }
+.section > .wrap { position: relative; z-index: 1; }
 .section--velvet {
   background:
-    radial-gradient(80% 60% at 80% 0%, rgba(112, 31, 50, 0.35), transparent 65%),
-    radial-gradient(70% 60% at 0% 100%, rgba(74, 16, 29, 0.55), transparent 70%),
+    radial-gradient(80% 60% at 80% 0%, rgba(112, 31, 50, 0.3), transparent 65%),
+    linear-gradient(180deg, rgba(23, 15, 14, 0.8), rgba(23, 15, 14, 0.88)),
+    url("../assets/img/velvet.webp") center / cover,
     var(--color-espresso-deep);
+}
+.section--roses .roses {
+  position: absolute;
+  right: -8%; bottom: -6%;
+  width: min(560px, 70vw);
+  max-width: none;
+  opacity: 0.6;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
 }
 .section__head {
   display: grid;
@@ -57,11 +70,27 @@
 .preview__copy h2 { font-size: var(--step-3); }
 .preview__copy p { color: var(--color-ivory-dim); max-width: 46ch; }
 
+.rolecard-stack {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+}
+.letters {
+  position: absolute;
+  width: 115%;
+  max-width: none;
+  right: -18%; top: -14%;
+  transform: rotate(9deg);
+  opacity: 0.5;
+  filter: brightness(0.75) sepia(0.2);
+  pointer-events: none;
+}
 .rolecard {
+  position: relative;
   padding: 34px 32px 30px;
   transform: rotate(-1.6deg);
   max-width: 460px;
-  justify-self: center;
 }
 .rolecard__top {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
