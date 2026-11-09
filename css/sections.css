@@ -196,6 +196,14 @@
 .footer__inner { display: grid; justify-items: center; gap: 18px; text-align: center; }
 .footer__mark { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.1em; }
 .footer small { color: rgba(233, 213, 185, 0.55); font-size: 0.76rem; letter-spacing: 0.08em; }
+.footer__credit a {
+  color: var(--color-champagne);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-gold-soft);
+  padding-bottom: 1px;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.footer__credit a:hover { color: var(--color-antique-gold); border-color: var(--color-antique-gold); }
 
 /* Prototyp-Hinweis */
 .proto-badge {

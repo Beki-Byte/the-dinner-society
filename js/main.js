@@ -208,7 +208,7 @@
   var smoke = (function () {
     var canvas = el.smoke, ctx = canvas.getContext("2d");
     var dpr = 1, W = 0, H = 0, parts = [], wisps = [], sprites = {};
-    var state = { p: 0, t2: 0 }, running = false, start = performance.now(), letterFrac = [];
+    var state = { p: 0, t2: 0 }, running = false, start = performance.now(), letterFrac = [], wick0 = { x: 0, y: 0 }, rise = 300;
 
     // Weicher runder Rauchfleck als Vorlage
     function sprite(color) {
@@ -289,15 +289,15 @@
       }
       // Kerzenrauch: Teilchen, die nacheinander aus dem Docht steigen
       wisps = [];
-      for (var k = 0; k < 160; k++) {
-        wisps.push({ born: 0.045 + (k / 160) * 0.2, seed: hash(k + 99) * 6.28, drift: (hash(k + 7) - 0.5) * 2 });
+      for (var k = 0; k < 220; k++) {
+        wisps.push({ born: 0.04 + (k / 220) * 0.16, seed: hash(k + 99) * 6.28, drift: (hash(k + 7) - 0.5) * 2 });
       }
-    }
-
-    function wick() {
-      var r = el.candle.getBoundingClientRect(), box = canvas.getBoundingClientRect();
-      // Docht liegt bei 60/120 Breite und 78/360 Höhe der Kerzen-Grafik
-      return { x: r.left - box.left + r.width * 0.5, y: r.top - box.top + r.height * (76 / 360) };
+      // Docht in Ruhestellung merken: der Rauch bleibt dort, auch wenn die Kerze später wegfährt
+      var r = el.candle.getBoundingClientRect();
+      var restY = r.top - box.top - (parseFloat((el.candle.style.transform.match(/translateY\(([-\d.]+)vh/) || [0, 0])[1]) / 100) * window.innerHeight;
+      wick0 = { x: r.left - box.left + r.width * 0.5, y: restY + r.height * (76 / 360) };
+      // Der Faden steigt bis in die Rauchwolke des Titels
+      rise = Math.max(120, wick0.y - (tb.top - box.top + tb.height * 0.45));
     }
 
     function draw(now) {
@@ -306,18 +306,18 @@
       ctx.clearRect(0, 0, W, H);
       var p = state.p, t2 = state.t2;
 
-      // 1) Rauchfaden aus dem Docht
-      if (p > 0.04 && p < 0.42) {
-        var wk = wick(), smokeSprite = sprite("214,200,184");
+      // 1) Rauchfaden aus dem Docht: ein durchgehender Faden, der sich am Ende vom Docht löst
+      if (p > 0.035 && p < 0.5) {
+        var smokeSprite = sprite("214,200,184");
         for (var k = 0; k < wisps.length; k++) {
           var w = wisps[k];
-          var age = (p - w.born) / 0.14;
+          var age = (p - w.born) / 0.2;
           if (age <= 0 || age >= 1) continue;
-          var sway = Math.sin(w.seed + age * 7 + time * 1.3) * (6 + age * 40) + w.drift * age * 30;
-          var x = wk.x + sway;
-          var y = wk.y - age * H * 0.5;
-          var size = 10 + age * 90;
-          ctx.globalAlpha = 0.16 * Math.sin(Math.PI * Math.min(1, age * 1.2)) * (1 - age);
+          var sway = Math.sin(w.seed * 0.3 + age * 6 + time * 1.2) * (3 + age * 46) + w.drift * age * age * 70;
+          var x = wick0.x + sway;
+          var y = wick0.y - age * rise * 1.15;
+          var size = 9 + age * 120;
+          ctx.globalAlpha = 0.12 * Math.min(1, age * 8) * Math.pow(1 - age, 1.2);
           ctx.drawImage(smokeSprite, x - size / 2, y - size / 2, size, size);
         }
       }
@@ -343,7 +343,7 @@
 
     function loop(now) {
       draw(now);
-      if (state.p > 0.03 && state.p < 0.44) requestAnimationFrame(loop);
+      if (state.p > 0.03 && state.p < 0.5) requestAnimationFrame(loop);
       else { running = false; draw(now); }
     }
 
@@ -361,7 +361,7 @@
       set: function (p, t2) {
         state.p = p; state.t2 = t2;
         fadeLetters(t2);
-        if (!running && p > 0.03 && p < 0.44) { running = true; requestAnimationFrame(loop); }
+        if (!running && p > 0.03 && p < 0.5) { running = true; requestAnimationFrame(loop); }
         else if (!running) draw(performance.now());
       }
     };
