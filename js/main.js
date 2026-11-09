@@ -77,14 +77,7 @@
         s.className = "ch";
         s.textContent = text[i];
         row.appendChild(s);
-        // Jede Letter treibt in eine eigene Richtung, wie Kerzenrauch
-        letters.push({
-          el: s,
-          dx: (Math.random() - 0.5) * 2,
-          dy: -0.4 - Math.random() * 0.9,
-          rot: (Math.random() - 0.5) * 70,
-          delay: Math.random() * 0.35
-        });
+        letters.push(s);
       }
     });
   }
@@ -99,7 +92,8 @@
     red: q("red"), glow: q("glow"), manor: q("manor"), hero: q("hero"), orn: q("orn"), sub: q("sub"),
     candle: q("candle"), hint: q("hint"), env: q("env"), flap: q("flap"),
     invite: q("invite"), sealL: q("sealL"), sealR: q("sealR"), note: q("note"),
-    finale: q("finale"), bar: q("bar")
+    finale: q("finale"), bar: q("bar"),
+    flame: q("flame"), halo: q("halo"), ember: q("ember"), waxlight: q("waxlight"), smoke: q("smoke")
   };
   var petals = Array.prototype.map.call(stage.querySelectorAll("[data-petal]"), function (p, i) {
     return { el: p, delay: i * 0.035, sway: 20 + Math.random() * 40, spin: 120 + Math.random() * 240 };
@@ -111,6 +105,8 @@
     vw = window.innerWidth;
     vh = window.innerHeight;
     narrow = vw < 700;
+    // Partikel nur in Ruhestellung der Bühne aufbauen
+    smoke.build();
     update();
   }
 
@@ -130,22 +126,22 @@
     el.orn.style.opacity = 1 - fadeSub;
     el.sub.style.transform = "translateY(" + (-fadeSub * 30) + "px)";
 
-    // Szene 2: Buchstaben lösen sich wie Rauch
-    var t2 = seg(p, 0.06, 0.3);
-    for (var i = 0; i < letters.length; i++) {
-      var L = letters[i];
-      var t = ease(seg(t2, L.delay * 0.6, L.delay * 0.6 + 0.65));
-      var x = L.dx * t * vw * 0.22;
-      var y = L.dy * t * vh * 0.45;
-      L.el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) rotate(" + (L.rot * t).toFixed(1) + "deg)";
-      L.el.style.opacity = (1 - t * 1.05).toFixed(3);
-      if (!narrow) L.el.style.filter = t > 0.02 ? "blur(" + (t * 7).toFixed(1) + "px)" : "";
-    }
+    // Szene 1 → 2: die Kerze geht aus
+    var tOut = seg(p, 0.02, 0.07);
+    el.flame.style.transform = "scale(" + (1 - tOut * 0.6).toFixed(3) + "," + (1 - tOut).toFixed(3) + ")";
+    el.flame.style.opacity = (1 - tOut).toFixed(3);
+    el.halo.style.opacity = (1 - tOut).toFixed(3);
+    el.waxlight.style.opacity = (1 - tOut * 0.8).toFixed(3);
+    el.ember.style.opacity = (tOut * (1 - seg(p, 0.08, 0.16))).toFixed(3);
+    el.glow.style.opacity = (1 - tOut * 0.9).toFixed(3);
 
-    var tCandle = seg(p, 0.12, 0.32);
+    var tCandle = seg(p, 0.16, 0.34);
     el.candle.style.transform = "translateY(" + (ease(tCandle) * 45) + "vh)";
-    el.candle.style.opacity = 1 - seg(p, 0.2, 0.32);
-    el.glow.style.opacity = 1 - seg(p, 0.14, 0.32) * 0.85;
+    el.candle.style.opacity = 1 - seg(p, 0.24, 0.34);
+
+    // Szene 2: der Titel zerfällt zu Rauch (Partikel im Canvas)
+    var t2 = seg(p, 0.08, 0.34);
+    smoke.set(p, t2);
 
     // Hintergrund wird von Espresso zu Oxblood
     var tFinale = seg(p, 0.84, 0.95);
@@ -207,10 +203,176 @@
     el.hero.style.visibility = t2 >= 1 ? "hidden" : "visible";
   }
 
+
+  /* ---------- Rauch: Kerzenrauch und Buchstaben, die zu Rauch werden ---------- */
+  var smoke = (function () {
+    var canvas = el.smoke, ctx = canvas.getContext("2d");
+    var dpr = 1, W = 0, H = 0, parts = [], wisps = [], sprites = {};
+    var state = { p: 0, t2: 0 }, running = false, start = performance.now(), letterFrac = [];
+
+    // Weicher runder Rauchfleck als Vorlage
+    function sprite(color) {
+      if (sprites[color]) return sprites[color];
+      var c = document.createElement("canvas");
+      c.width = c.height = 64;
+      var g = c.getContext("2d");
+      var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(" + color + ",1)");
+      grad.addColorStop(0.45, "rgba(" + color + ",0.55)");
+      grad.addColorStop(1, "rgba(" + color + ",0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      return (sprites[color] = c);
+    }
+
+    function hash(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+    // Buchstaben-Pixel abtasten: jeder Punkt wird ein Rauchteilchen
+    function build() {
+      var box = canvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2);
+      W = box.width; H = box.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+
+      var off = document.createElement("canvas");
+      off.width = Math.ceil(W); off.height = Math.ceil(H);
+      var o = off.getContext("2d");
+      var prevT = title.style.opacity;
+      title.style.opacity = "1";
+      var colors = {};
+      letters.forEach(function (span, idx) {
+        var r = span.getBoundingClientRect();
+        var cs = getComputedStyle(span);
+        var size = parseFloat(cs.fontSize);
+        o.font = cs.fontStyle + " " + cs.fontWeight + " " + size + "px " + cs.fontFamily;
+        var m = o.measureText(span.textContent);
+        var asc = m.fontBoundingBoxAscent || size * 0.9;
+        var desc = m.fontBoundingBoxDescent || size * 0.25;
+        var base = r.top - box.top + (r.height - (asc + desc)) / 2 + asc;
+        // Farbe pro Buchstabe im roten Kanal codieren, um sie später zuzuordnen
+        o.fillStyle = "rgb(" + (idx + 1) + ",255,255)";
+        o.fillText(span.textContent, r.left - box.left, base);
+        colors[idx + 1] = cs.color.match(/\d+/g).slice(0, 3).join(",");
+      });
+      title.style.opacity = prevT;
+
+      var tb = title.getBoundingClientRect();
+      letterFrac = letters.map(function (span) {
+        var r = span.getBoundingClientRect();
+        return (r.left + r.width / 2 - tb.left) / tb.width;
+      });
+      var x0 = Math.max(0, Math.floor(tb.left - box.left - 20)), y0 = Math.max(0, Math.floor(tb.top - box.top - 20));
+      var w = Math.min(off.width - x0, Math.ceil(tb.width + 40)), h = Math.min(off.height - y0, Math.ceil(tb.height + 40));
+      parts = [];
+      if (w <= 0 || h <= 0) return;
+      var data = o.getImageData(x0, y0, w, h).data;
+      var step = narrow ? 2 : 3;
+      for (var y = 0; y < h; y += step) {
+        for (var x = 0; x < w; x += step) {
+          var i = (y * w + x) * 4;
+          if (data[i + 3] > 140) {
+            var n = parts.length;
+            var px = x0 + x, py = y0 + y;
+            parts.push({
+              x: px, y: py,
+              color: colors[data[i]] || "245,235,221",
+              // Zerfall läuft von links nach rechts, mit etwas Zufall
+              delay: ((px - tb.left + box.left) / tb.width) * 0.45 + hash(n) * 0.2,
+              vx: (hash(n + 1) - 0.5) * 2,
+              vy: 0.6 + hash(n + 2) * 0.9,
+              seed: hash(n + 3) * 6.28,
+              grow: 10 + hash(n + 4) * 26
+            });
+          }
+        }
+      }
+      // Kerzenrauch: Teilchen, die nacheinander aus dem Docht steigen
+      wisps = [];
+      for (var k = 0; k < 160; k++) {
+        wisps.push({ born: 0.045 + (k / 160) * 0.2, seed: hash(k + 99) * 6.28, drift: (hash(k + 7) - 0.5) * 2 });
+      }
+    }
+
+    function wick() {
+      var r = el.candle.getBoundingClientRect(), box = canvas.getBoundingClientRect();
+      // Docht liegt bei 60/120 Breite und 78/360 Höhe der Kerzen-Grafik
+      return { x: r.left - box.left + r.width * 0.5, y: r.top - box.top + r.height * (76 / 360) };
+    }
+
+    function draw(now) {
+      var time = (now - start) / 1000;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var p = state.p, t2 = state.t2;
+
+      // 1) Rauchfaden aus dem Docht
+      if (p > 0.04 && p < 0.42) {
+        var wk = wick(), smokeSprite = sprite("214,200,184");
+        for (var k = 0; k < wisps.length; k++) {
+          var w = wisps[k];
+          var age = (p - w.born) / 0.14;
+          if (age <= 0 || age >= 1) continue;
+          var sway = Math.sin(w.seed + age * 7 + time * 1.3) * (6 + age * 40) + w.drift * age * 30;
+          var x = wk.x + sway;
+          var y = wk.y - age * H * 0.5;
+          var size = 10 + age * 90;
+          ctx.globalAlpha = 0.16 * Math.sin(Math.PI * Math.min(1, age * 1.2)) * (1 - age);
+          ctx.drawImage(smokeSprite, x - size / 2, y - size / 2, size, size);
+        }
+      }
+
+      // 2) Buchstaben werden zu Rauch
+      if (t2 > 0 && t2 < 1) {
+        for (var i = 0; i < parts.length; i++) {
+          var q = parts[i];
+          var local = clamp((t2 - q.delay * 0.55) / 0.5, 0, 1);
+          if (local <= 0 || local >= 1) continue;
+          var e = ease(local);
+          var px = q.x + q.vx * e * 80 + Math.sin(q.seed + local * 4 + time * 0.8) * e * 34;
+          var py = q.y - q.vy * e * H * 0.3 - e * e * 50;
+          var sz = (narrow ? 5 : 7) + e * q.grow * 1.8;
+          // erst dicht wie Tinte, dann dünn wie Rauch
+          var a = (0.5 - 0.42 * Math.min(1, local * 3)) * Math.pow(1 - local, 0.8);
+          ctx.globalAlpha = a;
+          ctx.drawImage(sprite(local < 0.12 ? q.color : "205,192,178"), px - sz / 2, py - sz / 2, sz, sz);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(now) {
+      draw(now);
+      if (state.p > 0.03 && state.p < 0.44) requestAnimationFrame(loop);
+      else { running = false; draw(now); }
+    }
+
+    // Jeder Buchstabe verblasst genau dann, wenn sein Rauch aufsteigt
+    function fadeLetters(t2) {
+      for (var i = 0; i < letters.length; i++) {
+        var f = letterFrac[i] || 0;
+        var local = clamp((t2 - (f * 0.45 + 0.04) * 0.55) / 0.5, 0, 1);
+        letters[i].style.opacity = (1 - seg(local, 0, 0.22)).toFixed(3);
+      }
+    }
+
+    return {
+      build: build,
+      set: function (p, t2) {
+        state.p = p; state.t2 = t2;
+        fadeLetters(t2);
+        if (!running && p > 0.03 && p < 0.44) { running = true; requestAnimationFrame(loop); }
+        else if (!running) draw(performance.now());
+      }
+    };
+  })();
+
   function onScroll() {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", measure);
+  // Erst messen, wenn die Schriften geladen sind, sonst stimmen die Buchstaben nicht
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   measure();
 })();

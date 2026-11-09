@@ -77,7 +77,55 @@
         <p class="hero__sub" data-el="sub">An exclusive Murder Mystery Experience</p>
       </div>
 
-      <img class="layer candle" data-el="candle" src="assets/img/candelabra.webp" alt="" aria-hidden="true">
+      <svg class="layer candle" data-el="candle" viewBox="0 0 120 360" aria-hidden="true">
+        <defs>
+          <radialGradient id="flameOuter" cx="50%" cy="78%" r="70%">
+            <stop offset="0" stop-color="#fff3d1"/>
+            <stop offset="0.35" stop-color="#ffd27a"/>
+            <stop offset="0.75" stop-color="#f08a2c" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#c2410c" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="flameHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#ffcf8a" stop-opacity="0.55"/>
+            <stop offset="0.4" stop-color="#ffb760" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#ffb760" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="waxBody" x1="0" x2="1">
+            <stop offset="0" stop-color="#cbb593"/>
+            <stop offset="0.35" stop-color="#f4e9d6"/>
+            <stop offset="0.6" stop-color="#ecdcc2"/>
+            <stop offset="1" stop-color="#a88f6d"/>
+          </linearGradient>
+          <linearGradient id="waxLight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff4e0" stop-opacity="0.9"/>
+            <stop offset="1" stop-color="#fff4e0" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0" x2="1">
+            <stop offset="0" stop-color="#5a4127"/>
+            <stop offset="0.45" stop-color="#c49a5f"/>
+            <stop offset="0.6" stop-color="#B18A55"/>
+            <stop offset="1" stop-color="#4a3420"/>
+          </linearGradient>
+        </defs>
+        <circle data-el="halo" cx="60" cy="70" r="58" fill="url(#flameHalo)"/>
+        <g data-el="flame" class="flame">
+          <g class="flame__anim">
+            <path d="M60 22 C67 40 73 52 71 66 C69.5 77 64 82 60 82 C56 82 50.5 77 49 66 C47 52 53 40 60 22 Z" fill="url(#flameOuter)"/>
+            <path d="M60 48 C63.5 56 65.5 62 64.5 70 C63.8 75 62 78 60 78 C58 78 56.2 75 55.5 70 C54.5 62 56.5 56 60 48 Z" fill="#fffaf0"/>
+            <ellipse cx="60" cy="79" rx="4.5" ry="3.5" fill="#6b8cff" opacity="0.55"/>
+          </g>
+        </g>
+        <path d="M60 76 Q61 82 60 90" stroke="#1d1310" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <circle data-el="ember" cx="60" cy="77" r="2.2" fill="#ff7a2e" opacity="0"/>
+        <path d="M42 90 H78 V318 H42 Z" fill="url(#waxBody)"/>
+        <path d="M42 90 H78 C78 97 75 99 74 109 C73 118 70 118 70 110 C70 101 66 99 60 101 C55 103 54 126 50.5 126 C47 126 48 104 45 100 C43 97 42 94 42 90 Z" fill="#f6ecdc"/>
+        <path d="M44 90 H76 V140 H44 Z" fill="url(#waxLight)" data-el="waxlight"/>
+        <ellipse cx="60" cy="90" rx="18" ry="3" fill="#e9dbc4"/>
+        <path d="M26 318 H94 L87 332 H33 Z" fill="url(#brass)"/>
+        <path d="M53 332 H67 V344 H53 Z" fill="url(#brass)"/>
+        <ellipse cx="60" cy="350" rx="48" ry="9" fill="url(#brass)"/>
+      </svg>
+      <canvas class="layer smoke" data-el="smoke" aria-hidden="true"></canvas>
 
       <div class="layer scroll-hint" data-el="hint" aria-hidden="true"><i></i>Scrollen</div>
 

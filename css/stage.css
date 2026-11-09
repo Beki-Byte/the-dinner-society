@@ -169,7 +169,7 @@
   background: radial-gradient(120% 90% at 50% 50%, transparent 45%, rgba(8, 4, 4, 0.85) 100%);
   z-index: 20;
 }
-@keyframes glow { from { opacity: 0.75; } to { opacity: 1; } }
+@keyframes glow { from { transform: scale(1); } to { transform: scale(1.05); } }
 
 .layer { position: absolute; will-change: transform, opacity; }
 
@@ -195,7 +195,7 @@
 .hero__title .row { display: block; }
 .hero__title .row--small {
   font-size: 0.34em;
-  letter-spacing: 0.5em;
+  letter-spacing: 0.24em;
   color: var(--color-antique-gold);
   margin-bottom: 0.25em;
 }
@@ -210,24 +210,29 @@
 
 .candle {
   z-index: 4;
-  bottom: -4vh;
+  bottom: -1vh;
   left: 0; right: 0;
   margin-inline: auto;
-  height: min(44vh, 440px);
+  height: min(36vh, 330px);
   width: auto;
-  max-width: none;
-  opacity: 0.95;
-  filter: brightness(0.95) contrast(1.08) saturate(0.9);
-  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+  overflow: visible;
 }
-.flame { transform-origin: 50% 90%; animation: flicker 2.6s ease-in-out infinite; }
-.flame-inner { transform-origin: 50% 90%; animation: flicker 1.7s ease-in-out infinite reverse; }
+/* Flamme bewegt sich als Ganzes, verankert am Docht */
+.flame, .flame__anim { transform-box: fill-box; transform-origin: 50% 100%; }
+.flame__anim { animation: flicker 2.4s ease-in-out infinite; }
 @keyframes flicker {
-  0%, 100% { transform: scale(1, 1) rotate(0deg); }
-  25% { transform: scale(0.96, 1.05) rotate(-2deg); }
-  50% { transform: scale(1.03, 0.97) rotate(1.5deg); }
-  75% { transform: scale(0.98, 1.03) rotate(-1deg); }
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  20% { transform: scale(0.97, 1.04) skewX(-1.5deg); }
+  40% { transform: scale(1.02, 0.97) skewX(1deg); }
+  60% { transform: scale(0.98, 1.03) skewX(-0.5deg); }
+  80% { transform: scale(1.01, 0.98) skewX(1.2deg); }
+}
+.smoke {
+  z-index: 6;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .scroll-hint {
@@ -418,7 +423,7 @@
 @media (max-width: 700px) {
   .stage { height: 460vh; }
   .hero { top: 20%; }
-  .candle { height: 56vh; }
+  .candle { height: 30vh; }
   .note { right: 5vw; top: 13vh; width: 200px; padding: 16px; }
   .info { width: min(280px, 84vw); padding: 12px 14px; }
   .info--1 { left: 4vw; top: auto; bottom: calc(7vh + 216px); }
@@ -436,8 +441,8 @@
   padding-block: 130px 80px;
 }
 .reduced .layer { position: relative; inset: auto; left: auto; right: auto; top: auto; bottom: auto; transform: none !important; opacity: 1 !important; margin: 0 auto; }
-.reduced .candle, .reduced .manor, .reduced .petal, .reduced .scroll-hint, .reduced .progress, .reduced .note { display: none; }
+.reduced .candle, .reduced .smoke, .reduced .manor, .reduced .petal, .reduced .scroll-hint, .reduced .progress, .reduced .note { display: none; }
 .reduced .envelope-wrap { display: none; }
 .reduced .info { display: flex; }
 .reduced .finale { position: relative; background: transparent; pointer-events: auto; padding-block: 20px; }
-.reduced .flame, .reduced .flame-inner, .reduced .stage__glow { animation: none; }
+.reduced .flame__anim, .reduced .stage__glow { animation: none; }
