@@ -126,22 +126,22 @@
     el.orn.style.opacity = 1 - fadeSub;
     el.sub.style.transform = "translateY(" + (-fadeSub * 30) + "px)";
 
-    // Szene 1 → 2: die Kerze geht aus
+    // Szene 1 → 2: die Kerze geht aus, das Licht flackert noch zweimal auf
     var tOut = seg(p, 0.02, 0.07);
+    var sputter = tOut > 0 && tOut < 1 ? 0.8 + 0.2 * Math.sin(tOut * 26) : 1;
     el.flame.style.transform = "scale(" + (1 - tOut * 0.6).toFixed(3) + "," + (1 - tOut).toFixed(3) + ")";
     el.flame.style.opacity = (1 - tOut).toFixed(3);
-    el.halo.style.opacity = (1 - tOut).toFixed(3);
+    el.halo.style.opacity = ((1 - tOut) * sputter).toFixed(3);
     el.waxlight.style.opacity = (1 - tOut * 0.8).toFixed(3);
     el.ember.style.opacity = (tOut * (1 - seg(p, 0.08, 0.16))).toFixed(3);
-    el.glow.style.opacity = (1 - tOut * 0.9).toFixed(3);
+    el.glow.style.opacity = ((1 - tOut * 0.9) * sputter).toFixed(3);
 
     var tCandle = seg(p, 0.16, 0.34);
     el.candle.style.transform = "translateY(" + (ease(tCandle) * 45) + "vh)";
     el.candle.style.opacity = 1 - seg(p, 0.24, 0.34);
 
-    // Szene 2: der Titel zerfällt zu Rauch (Partikel im Canvas)
-    var t2 = seg(p, 0.08, 0.34);
-    smoke.set(p, t2);
+    // Szene 2: der Kerzenrauch steigt auf, und wo er die Buchstaben erreicht, werden sie zu Rauch
+    smoke.set(p);
 
     // Hintergrund wird von Espresso zu Oxblood
     var tFinale = seg(p, 0.84, 0.95);
@@ -200,7 +200,7 @@
     // Szene 5: Zoom in die Einladung, dann das Finale
     el.finale.style.opacity = easeInOut(tFinale).toFixed(3);
     el.finale.classList.toggle("is-active", tFinale > 0.6);
-    el.hero.style.visibility = t2 >= 1 ? "hidden" : "visible";
+    el.hero.style.visibility = p > 0.42 ? "hidden" : "visible";
   }
 
 
@@ -208,7 +208,8 @@
   var smoke = (function () {
     var canvas = el.smoke, ctx = canvas.getContext("2d");
     var dpr = 1, W = 0, H = 0, parts = [], wisps = [], sprites = {};
-    var state = { p: 0, t2: 0 }, running = false, start = performance.now(), letterFrac = [], wick0 = { x: 0, y: 0 }, rise = 300;
+    var state = { p: 0 }, running = false, start = performance.now(), letterHit = [], wick0 = { x: 0, y: 0 }, rise = 300;
+    var BORN0 = 0.04, LIFE = 0.2, PUFF = 0.13;
 
     // Weicher runder Rauchfleck als Vorlage
     function sprite(color) {
@@ -258,85 +259,87 @@
       title.style.opacity = prevT;
 
       var tb = title.getBoundingClientRect();
-      letterFrac = letters.map(function (span) {
-        var r = span.getBoundingClientRect();
-        return (r.left + r.width / 2 - tb.left) / tb.width;
+
+      // Docht in Ruhestellung merken: der Rauch bleibt dort, auch wenn die Kerze später wegfährt
+      var r = el.candle.getBoundingClientRect();
+      var restY = r.top - box.top - (parseFloat((el.candle.style.transform.match(/translateY\(([-\d.]+)vh/) || [0, 0])[1]) / 100) * window.innerHeight;
+      wick0 = { x: r.left - box.left + r.width * 0.5, y: restY + r.height * (76 / 360) };
+      // Der Faden steigt bis über den Titel
+      rise = Math.max(160, wick0.y - (tb.top - box.top - tb.height * 0.15));
+
+      // Wann erreicht der aufsteigende Rauch einen Punkt? Unten und mittig zuerst.
+      function hitAt(x, y, jitter) {
+        var up = clamp((wick0.y - y) / rise, 0, 1);
+        var side = Math.abs(x - wick0.x) / Math.max(1, tb.width / 2);
+        return BORN0 + LIFE * up * 0.9 + side * 0.035 + jitter;
+      }
+      letterHit = letters.map(function (span) {
+        var lr = span.getBoundingClientRect();
+        return hitAt(lr.left - box.left + lr.width / 2, lr.top - box.top + lr.height * 0.6, 0);
       });
+
       var x0 = Math.max(0, Math.floor(tb.left - box.left - 20)), y0 = Math.max(0, Math.floor(tb.top - box.top - 20));
       var w = Math.min(off.width - x0, Math.ceil(tb.width + 40)), h = Math.min(off.height - y0, Math.ceil(tb.height + 40));
       parts = [];
+      wisps = [];
       if (w <= 0 || h <= 0) return;
       var data = o.getImageData(x0, y0, w, h).data;
-      var step = narrow ? 2 : 3;
+      // Wenige, große Rauchballen statt vieler Punkte
+      var step = narrow ? 5 : 7;
       for (var y = 0; y < h; y += step) {
         for (var x = 0; x < w; x += step) {
           var i = (y * w + x) * 4;
-          if (data[i + 3] > 140) {
+          if (data[i + 3] > 120) {
             var n = parts.length;
-            var px = x0 + x, py = y0 + y;
+            var px = x0 + x + (hash(n + 5) - 0.5) * step, py = y0 + y + (hash(n + 6) - 0.5) * step;
             parts.push({
               x: px, y: py,
-              color: colors[data[i]] || "245,235,221",
-              // Zerfall läuft von links nach rechts, mit etwas Zufall
-              delay: ((px - tb.left + box.left) / tb.width) * 0.45 + hash(n) * 0.2,
-              vx: (hash(n + 1) - 0.5) * 2,
-              vy: 0.6 + hash(n + 2) * 0.9,
+              hit: hitAt(px, py, hash(n) * 0.012),
               seed: hash(n + 3) * 6.28,
-              grow: 10 + hash(n + 4) * 26
+              drift: (hash(n + 1) - 0.5) * 2,
+              climb: 0.5 + hash(n + 2) * 0.6,
+              grow: 0.7 + hash(n + 4) * 0.6
             });
           }
         }
       }
       // Kerzenrauch: Teilchen, die nacheinander aus dem Docht steigen
-      wisps = [];
       for (var k = 0; k < 220; k++) {
-        wisps.push({ born: 0.04 + (k / 220) * 0.16, seed: hash(k + 99) * 6.28, drift: (hash(k + 7) - 0.5) * 2 });
+        wisps.push({ born: BORN0 + (k / 220) * 0.16, seed: hash(k + 99) * 6.28, drift: (hash(k + 7) - 0.5) * 2 });
       }
-      // Docht in Ruhestellung merken: der Rauch bleibt dort, auch wenn die Kerze später wegfährt
-      var r = el.candle.getBoundingClientRect();
-      var restY = r.top - box.top - (parseFloat((el.candle.style.transform.match(/translateY\(([-\d.]+)vh/) || [0, 0])[1]) / 100) * window.innerHeight;
-      wick0 = { x: r.left - box.left + r.width * 0.5, y: restY + r.height * (76 / 360) };
-      // Der Faden steigt bis in die Rauchwolke des Titels
-      rise = Math.max(120, wick0.y - (tb.top - box.top + tb.height * 0.45));
     }
 
     function draw(now) {
       var time = (now - start) / 1000;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      var p = state.p, t2 = state.t2;
+      var p = state.p;
+      var smokeSprite = sprite("214,200,184");
+      var base = narrow ? 0.085 : 0.095;
 
       // 1) Rauchfaden aus dem Docht: ein durchgehender Faden, der sich am Ende vom Docht löst
       if (p > 0.035 && p < 0.5) {
-        var smokeSprite = sprite("214,200,184");
         for (var k = 0; k < wisps.length; k++) {
           var w = wisps[k];
-          var age = (p - w.born) / 0.2;
+          var age = (p - w.born) / LIFE;
           if (age <= 0 || age >= 1) continue;
           var sway = Math.sin(w.seed * 0.3 + age * 6 + time * 1.2) * (3 + age * 46) + w.drift * age * age * 70;
-          var x = wick0.x + sway;
-          var y = wick0.y - age * rise * 1.15;
           var size = 9 + age * 120;
-          ctx.globalAlpha = 0.12 * Math.min(1, age * 8) * Math.pow(1 - age, 1.2);
-          ctx.drawImage(smokeSprite, x - size / 2, y - size / 2, size, size);
+          ctx.globalAlpha = 0.12 * Math.min(1, age * 8) * Math.pow(1 - age, 0.8);
+          ctx.drawImage(smokeSprite, wick0.x + sway - size / 2, wick0.y - age * rise - size / 2, size, size);
         }
       }
 
-      // 2) Buchstaben werden zu Rauch
-      if (t2 > 0 && t2 < 1) {
-        for (var i = 0; i < parts.length; i++) {
-          var q = parts[i];
-          var local = clamp((t2 - q.delay * 0.55) / 0.5, 0, 1);
-          if (local <= 0 || local >= 1) continue;
-          var e = ease(local);
-          var px = q.x + q.vx * e * 80 + Math.sin(q.seed + local * 4 + time * 0.8) * e * 34;
-          var py = q.y - q.vy * e * H * 0.3 - e * e * 50;
-          var sz = (narrow ? 5 : 7) + e * q.grow * 1.8;
-          // erst dicht wie Tinte, dann dünn wie Rauch
-          var a = (0.5 - 0.42 * Math.min(1, local * 3)) * Math.pow(1 - local, 0.8);
-          ctx.globalAlpha = a;
-          ctx.drawImage(sprite(local < 0.12 ? q.color : "205,192,178"), px - sz / 2, py - sz / 2, sz, sz);
-        }
+      // 2) Wo der Rauch ankommt, werden die Buchstaben selbst zu Rauch: derselbe Rauch, dieselbe Bewegung
+      for (var i = 0; i < parts.length; i++) {
+        var q = parts[i];
+        var a = (p - q.hit) / PUFF;
+        if (a <= 0 || a >= 1) continue;
+        var sx = Math.sin(q.seed * 0.3 + a * 6 + time * 1.2) * (2 + a * 40) + q.drift * a * a * 60;
+        var sy = a * rise * 0.45 * q.climb;
+        var sz = (narrow ? 14 : 20) + a * 110 * q.grow;
+        ctx.globalAlpha = base * Math.min(1, a * 6) * Math.pow(1 - a, 1.1);
+        ctx.drawImage(smokeSprite, q.x + sx - sz / 2, q.y - sy - sz / 2, sz, sz);
       }
       ctx.globalAlpha = 1;
     }
@@ -347,20 +350,19 @@
       else { running = false; draw(now); }
     }
 
-    // Jeder Buchstabe verblasst genau dann, wenn sein Rauch aufsteigt
-    function fadeLetters(t2) {
+    // Ein Buchstabe verblasst erst, wenn der Rauch ihn erreicht hat
+    function fadeLetters(p) {
       for (var i = 0; i < letters.length; i++) {
-        var f = letterFrac[i] || 0;
-        var local = clamp((t2 - (f * 0.45 + 0.04) * 0.55) / 0.5, 0, 1);
-        letters[i].style.opacity = (1 - seg(local, 0, 0.22)).toFixed(3);
+        var h = letterHit[i];
+        letters[i].style.opacity = h == null ? 1 : (1 - seg(p, h - 0.004, h + 0.045)).toFixed(3);
       }
     }
 
     return {
       build: build,
-      set: function (p, t2) {
-        state.p = p; state.t2 = t2;
-        fadeLetters(t2);
+      set: function (p) {
+        state.p = p;
+        fadeLetters(p);
         if (!running && p > 0.03 && p < 0.5) { running = true; requestAnimationFrame(loop); }
         else if (!running) draw(performance.now());
       }

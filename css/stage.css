@@ -163,13 +163,25 @@
 }
 .stage__glow {
   background: radial-gradient(30% 28% at 50% 72%, rgba(255, 190, 110, 0.22), transparent 70%);
-  animation: glow 3.2s ease-in-out infinite alternate;
+  animation: glow 2.4s linear infinite;
 }
 .stage__vignette {
   background: radial-gradient(120% 90% at 50% 50%, transparent 45%, rgba(8, 4, 4, 0.85) 100%);
   z-index: 20;
 }
-@keyframes glow { from { transform: scale(1); } to { transform: scale(1.05); } }
+/* Das Licht atmet im selben Takt wie die Flamme, mit kleinen Aussetzern */
+@keyframes glow {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  12% { filter: brightness(0.82); }
+  20% { filter: brightness(1.22); transform: scale(1.03); }
+  31% { filter: brightness(0.9); }
+  40% { filter: brightness(0.78); transform: scale(0.99); }
+  52% { filter: brightness(1.12); }
+  60% { filter: brightness(1.18); transform: scale(1.02); }
+  70% { filter: brightness(0.86); }
+  80% { filter: brightness(0.95); transform: scale(1); }
+  90% { filter: brightness(1.1); }
+}
 
 .layer { position: absolute; will-change: transform, opacity; }
 
@@ -220,6 +232,30 @@
 /* Flamme bewegt sich als Ganzes, verankert am Docht */
 .flame, .flame__anim { transform-box: fill-box; transform-origin: 50% 100%; }
 .flame__anim { animation: flicker 2.4s ease-in-out infinite; }
+.halo__anim, .waxlight__anim { transform-box: fill-box; transform-origin: 50% 60%; }
+.halo__anim { animation: haloFlicker 2.4s linear infinite; }
+.waxlight__anim { animation: waxFlicker 2.4s linear infinite; }
+@keyframes haloFlicker {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  12% { opacity: 0.62; transform: scale(0.96); }
+  20% { opacity: 1; transform: scale(1.07); }
+  31% { opacity: 0.74; }
+  40% { opacity: 0.58; transform: scale(0.95); }
+  52% { opacity: 0.92; }
+  60% { opacity: 1; transform: scale(1.05); }
+  70% { opacity: 0.68; transform: scale(0.98); }
+  80% { opacity: 0.82; transform: scale(1); }
+  90% { opacity: 0.95; transform: scale(1.03); }
+}
+@keyframes waxFlicker {
+  0%, 100% { opacity: 0.92; }
+  12% { opacity: 0.7; }
+  20% { opacity: 1; }
+  40% { opacity: 0.66; }
+  60% { opacity: 1; }
+  70% { opacity: 0.75; }
+  90% { opacity: 0.96; }
+}
 @keyframes flicker {
   0%, 100% { transform: scale(1, 1) skewX(0deg); }
   20% { transform: scale(0.97, 1.04) skewX(-1.5deg); }
@@ -445,4 +481,4 @@
 .reduced .envelope-wrap { display: none; }
 .reduced .info { display: flex; }
 .reduced .finale { position: relative; background: transparent; pointer-events: auto; padding-block: 20px; }
-.reduced .flame__anim, .reduced .stage__glow { animation: none; }
+.reduced .flame__anim, .reduced .stage__glow, .reduced .halo__anim, .reduced .waxlight__anim { animation: none; }
