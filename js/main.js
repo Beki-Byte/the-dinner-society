@@ -41,6 +41,16 @@
   });
 
   /* ---------- Formular-Vorschau ---------- */
+  // Eigenes Thema: das Textfeld erscheint nur, wenn es gewählt ist
+  var themeSel = document.getElementById("theme"), themeField = document.getElementById("themeCustomField");
+  if (themeSel && themeField) {
+    themeSel.addEventListener("change", function () {
+      var on = themeSel.value === "custom";
+      themeField.hidden = !on;
+      if (on) document.getElementById("themeCustom").focus();
+    });
+  }
+
   var form = document.getElementById("caseForm");
   if (form) {
     form.addEventListener("submit", function (e) {
