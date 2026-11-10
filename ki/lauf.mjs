@@ -23,30 +23,48 @@ let konto = process.env.CLOUDFLARE_ACCOUNT_ID;
 if (!konto) konto = (await cf("/accounts"))[0]?.id;
 if (!konto) throw new Error("Keine Cloudflare-Konto-ID gefunden");
 
-const verbrauch = { aufrufe: 0, eingabe: 0, ausgabe: 0, sekunden: 0 };
+const verbrauch = { aufrufe: 0, eingabe: 0, ausgabe: 0, neuronen: 0, sekunden: 0 };
 
-// Holt den Antworttext aus den verschiedenen Antwortformen der Modelle
-function textAus(res) {
-  if (typeof res?.response === "string") return res.response;
-  if (res?.response && typeof res.response === "object") return JSON.stringify(res.response);
-  if (res?.choices?.[0]?.message?.content) return res.choices[0].message.content;
-  for (const o of res?.output || []) for (const c of o.content || []) if (c.type === "output_text") return c.text;
-  throw new Error("Unbekanntes Antwortformat: " + JSON.stringify(res).slice(0, 300));
+const verbrauchNeu = () => ({ eingabe: 0, ausgabe: 0, neuronen: 0 });
+
+// Die Antwort wird Stück für Stück gelesen (Stream). Lange Antworten brechen sonst nach 30 Sekunden ab.
+async function stream(pfad, body) {
+  const r = await fetch(API + pfad, { method: "POST", headers: kopf, body: JSON.stringify({ ...body, stream: true }) });
+  if (!r.ok) throw new Error(`${r.status} ${pfad}: ${(await r.text()).slice(0, 200)}`);
+  let text = "", rest = "", u = verbrauchNeu();
+  const dec = new TextDecoder();
+  for await (const stueck of r.body) {
+    rest += dec.decode(stueck, { stream: true });
+    const zeilen = rest.split("\n");
+    rest = zeilen.pop();
+    for (const z of zeilen) {
+      if (!z.startsWith("data: ") || z.includes("[DONE]")) continue;
+      let d; try { d = JSON.parse(z.slice(6)); } catch { continue; }
+      const delta = d.choices?.[0]?.delta?.content;
+      if (typeof delta === "string") text += delta;
+      // Die letzte Zeile ohne "choices" trägt die Summe des Verbrauchs
+      if (!d.choices && d.usage) u = { eingabe: d.usage.prompt_tokens || 0, ausgabe: d.usage.completion_tokens || 0, neuronen: d.usage.neurons || 0 };
+    }
+  }
+  return { text, u };
 }
 
 async function callModel(prompt, was) {
   const t = Date.now();
-  const body = modell.includes("gpt-oss")
-    ? { input: [{ role: "user", content: prompt }], reasoning: { effort: "low" } }
-    : { messages: [{ role: "user", content: prompt }], max_tokens: 6000, temperature: 0.8 };
-  const res = await cf(`/accounts/${konto}/ai/run/${modell}`, body);
+  let antwort;
+  for (let versuch = 1; ; versuch++) {
+    try {
+      antwort = await stream(`/accounts/${konto}/ai/run/${modell}`, { messages: [{ role: "user", content: prompt }], max_tokens: 9000, temperature: 0.8, reasoning_effort: "low" });
+      break;
+    } catch (e) { if (versuch >= 3) throw e; }
+  }
   verbrauch.aufrufe++;
   verbrauch.sekunden += (Date.now() - t) / 1000;
-  const u = res.usage || {};
-  verbrauch.eingabe += u.prompt_tokens || u.input_tokens || 0;
-  verbrauch.ausgabe += u.completion_tokens || u.output_tokens || 0;
+  verbrauch.eingabe += antwort.u.eingabe;
+  verbrauch.ausgabe += antwort.u.ausgabe;
+  verbrauch.neuronen += antwort.u.neuronen;
   console.log(`  ${was}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
-  return textAus(res);
+  return antwort.text;
 }
 
 const eingabe = {

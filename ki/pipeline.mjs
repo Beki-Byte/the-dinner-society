@@ -140,8 +140,10 @@ export function baueDialog(g, hefte) {
 export async function erzeugeFall(eingabe, callModel, log = () => {}) {
   let g, fehler = [];
   for (let versuch = 1; versuch <= 3; versuch++) {
-    g = leseJson(await callModel(promptGerippe(eingabe), "gerippe"));
-    fehler = pruefeGerippe(g, eingabe);
+    try {
+      g = leseJson(await callModel(promptGerippe(eingabe), "gerippe"));
+      fehler = pruefeGerippe(g, eingabe);
+    } catch (e) { fehler = ["Antwort nicht lesbar: " + e.message.slice(0, 80)]; }
     log(`Gerippe Versuch ${versuch}: ${fehler.length ? fehler.join("; ") : "in Ordnung"}`);
     if (!fehler.length) break;
   }
@@ -149,7 +151,18 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}) {
 
   const hefte = {};
   for (const f of g.figuren) {
-    hefte[f.id] = leseJson(await callModel(promptHeft(g, f, eingabe), "heft " + f.id));
+    // Ein Heft, das sich nicht lesen lässt oder dem Seiten fehlen, wird bis zu dreimal neu angefragt
+    for (let versuch = 1; ; versuch++) {
+      try {
+        const h = leseJson(await callModel(promptHeft(g, f, eingabe), "heft " + f.id));
+        if (!Array.isArray(h.runden) || h.runden.length !== 3 || h.runden.some((r, i) => r.nr !== i + 1 || !Array.isArray(r.saetze) || r.saetze.length < 2)) throw new Error("Seiten unvollständig");
+        hefte[f.id] = h;
+        break;
+      } catch (e) {
+        log(`Heft ${f.id} Versuch ${versuch} unbrauchbar: ${e.message.slice(0, 80)}`);
+        if (versuch >= 3) throw new Error(`Heft ${f.id} nicht brauchbar`);
+      }
+    }
     log(`Heft ${f.id} (${f.name}) geschrieben`);
   }
   const spoiler = pruefeSpoiler(g, hefte);
