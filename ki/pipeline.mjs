@@ -86,7 +86,13 @@ REGELN:
 - "wissen" steht in Du-Form und ist privat: was du in dieser Runde weißt oder neu erfährst.
 - Pro Runde genau 2 "saetze" zum Vorlesen, in Ich-Form, je 1 bis 3 Sätze lang. Sie klingen wie gesprochen,
   verraten nie mehr, als die Figur in dieser Runde weiß, und nennen niemals den Täter.
-- "fragen": 2 Fragen an bestimmte andere Figuren, mit Namen.
+- Der Abend baut sich langsam auf, niemand verteidigt sich schon in Runde 1:
+  Runde 1 ist das Kennenlernen. Satz 1: Die Figur stellt sich vor (Name, wer sie ist, was sie mit dem Opfer verband)
+  und sagt, wie sie die Nachricht vom Tod getroffen hat. Satz 2: wo sie am Abend war und eine kleine Beobachtung.
+  Noch keine Anschuldigungen, keine Rechtfertigungen.
+  Runde 2: Die Figur reagiert auf die Beweisstücke aus Runde 1, muss etwas zugeben und äußert einen ersten Verdacht.
+  Runde 3: Zuspitzung. Die Figur verteidigt sich gegen das, was sie belastet, und sagt, wen sie für verdächtig hält.
+- "fragen": 2 Fragen an bestimmte andere Figuren, mit Namen. In Runde 1 neugierig, erst ab Runde 2 bohrend.
 - "zugeben" und "verschweigen" sind nie leer: je ein konkreter Satz in Du-Form.
 - Eine Seite verrät nichts aus einer späteren Runde.
 - Schreibe nichts in den Text, was wie ein Platzhalter aussieht.
