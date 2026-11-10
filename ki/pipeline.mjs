@@ -1,5 +1,5 @@
 // The Dinner Society – das "Gehirn"
-// Baut einen Fall in kleinen Schritten: Gerippe -> Rollenhefte -> Zusammensetzen -> Prüfen.
+// Baut einen Fall in kleinen Schritten: Gerippe -> Drehbuch (Tischgespräch) -> Rollenhefte -> Prüfen.
 // Die KI wird über callModel(prompt) hereingereicht. So läuft derselbe Code im KI-Test
 // und später in der Cloudflare Pages Function.
 
@@ -60,56 +60,86 @@ FORMAT (JSON):
  "aufloesung":"Wer, wie, warum und welche Beweise es zeigen; 8 bis 12 Sätze"}`;
 }
 
-/* ---------- Schritt 2: ein Rollenheft pro Figur ---------- */
-// Die KI bekommt nur, was diese Figur wissen darf. Nur das Heft des Täters kennt die Tat.
-export function promptHeft(g, figur, eingabe, hinweis = "") {
-  const istTaeter = g.taeter === figur.id;
-  const meine = g.beweise.filter((b) => b.gebracht_von === figur.id);
-  const andere = g.figuren.filter((f) => f.id !== figur.id).map((f) => `${f.name} (${f.beruf}, ${f.bezug})`).join("; ");
+/* ---------- Schritt 2: das Drehbuch ---------- */
+// Das Gespräch am Tisch entsteht in einem Stück, damit die Zeilen aufeinander antworten.
+// Alles darin ist öffentlich: Jeder hört es, jeder hat es im Heft.
+export function promptDrehbuch(g, eingabe, hinweis = "") {
+  const name = (id) => g.figuren.find((f) => f.id === id)?.name || id;
   return `${REGELN}
 
-AUFGABE: Schreibe das Rollenheft für eine Figur. Sprache: ${eingabe.sprache}. Stimmung: ${eingabe.stimmung}.
+AUFGABE: Schreibe das Tischgespräch für die 3 Runden eines Krimi-Dinners. Sprache: ${eingabe.sprache}. Stimmung: ${eingabe.stimmung}.
+Fall: ${g.titel}. Schauplatz: ${g.schauplatz}. Anlass: ${g.anlass}.
+Opfer: ${g.opfer.name}, ${g.opfer.wer}. Gefunden: ${g.tat.ort}, ${g.tat.zeit}.
+
+DIE FIGUREN AM TISCH:
+${g.figuren.map((f) => `${f.id} ${f.name}, ${f.beruf}. Bezug zum Opfer: ${f.bezug}. Auftreten: ${f.auftreten}.
+   Erzählt in Runde 1: ${f.wissen.r1} | Muss in Runde 2 zugeben: ${f.wissen.r2} | Muss in Runde 3 zugeben: ${f.wissen.r3}
+   Wo sie zur Tatzeit war: ${f.gelegenheit}`).join("\n")}
+
+DIE BEWEISSTÜCKE (jedes wird von einer Figur selbst auf den Tisch gelegt):
+${g.beweise.map((b) => `${b.id}, Runde ${b.runde}: "${b.name}", gebracht von ${name(b.gebracht_von)}, gefunden: ${b.fundort}. Belastet: ${(b.zeigt_auf || []).map(name).join(", ")}. Inhalt: ${b.text}`).join("\n")}
+
+NUR FÜR DICH, darf in keiner Zeile stehen: Täter ist ${name(g.taeter)}. Am Tisch verhält sich diese Figur wie alle anderen.
+Sie gesteht nie, sie verteidigt sich und lenkt ab. Das Gespräch löst den Fall nicht auf.
+${hinweis ? `\nDein letzter Versuch hatte Fehler, vermeide sie diesmal: ${hinweis}\n` : ""}
+SO SOLL DAS GESPRÄCH KLINGEN:
+- Ein echtes Gespräch, kein Reihum-Aufsagen. Fast jede Zeile knüpft an die Zeile davor an: Sie antwortet, widerspricht,
+  hakt nach oder spricht jemanden mit Namen an. Wer gefragt wird, antwortet als Nächstes.
+- Jede Zeile ist 1 bis 3 Sätze lang, in Ich-Form, so wie Menschen am Tisch reden.
+- Runde 1 (Vorspeise) ist der Anfang: Die Gastgeberfigur oder die älteste Figur eröffnet. Jede Figur stellt sich in ihrer
+  ersten Zeile kurz vor (wer sie ist, was sie mit dem Opfer verband) und sagt, wo sie am Abend war. Bestürzung, Erinnerungen,
+  erste kleine Unstimmigkeiten. Noch beschuldigt niemand jemanden, niemand rechtfertigt sich ungefragt.
+- Runde 2 (Hauptgang): Die Beweise aus Runde 1 liegen auf dem Tisch. Erste Vorwürfe, wer belastet ist, muss etwas zugeben.
+- Runde 3 (Dessert): Zuspitzung. Jeder sagt, wen er verdächtigt und warum. Die Runde endet offen, vor der Abstimmung.
+- Die Beweisstücke kommen mitten im Gespräch: Die Figur, die es bringt, sagt, wo sie es gefunden hat, und legt es hin.
+  In dieser Zeile steht bei "beweis" die Nummer des Stücks (z. B. "B1"), sonst "". Die Belasteten reagieren direkt danach.
+  Jedes Beweisstück kommt genau einmal vor, in seiner Runde, gebracht von der genannten Figur.
+- Jede Figur spricht in jeder Runde mindestens 2 Mal. Jede Runde hat 14 bis 18 Zeilen.
+- Niemand weiß in einer Runde etwas, das erst später herauskommt. In den Zeilen stehen Namen, nie Kürzel wie F1.
+
+FORMAT (JSON):
+{"runden":[{"nr":1,"zeilen":[{"figur":"F1","text":"","beweis":""}]},{"nr":2,"zeilen":[]},{"nr":3,"zeilen":[]}]}`;
+}
+
+/* ---------- Schritt 3: ein Rollenheft pro Figur ---------- */
+// Die KI bekommt nur, was diese Figur wissen darf. Nur das Heft des Täters kennt die Tat.
+// Die gesprochenen Zeilen stehen schon im Drehbuch; das Heft liefert das Private dazu.
+export function promptHeft(g, figur, eingabe, drehbuch, hinweis = "") {
+  const istTaeter = g.taeter === figur.id;
+  const andere = g.figuren.filter((f) => f.id !== figur.id).map((f) => `${f.name} (${f.beruf}, ${f.bezug})`).join("; ");
+  const meineZeilen = (nr) => drehbuch.runden.find((r) => r.nr === nr).zeilen.filter((z) => z.figur === figur.id).map((z) => `"${z.text}"`).join(" / ");
+  return `${REGELN}
+
+AUFGABE: Schreibe die privaten Seiten im Rollenheft einer Figur. Sprache: ${eingabe.sprache}. Stimmung: ${eingabe.stimmung}.
 Fall: ${g.titel}. Schauplatz: ${g.schauplatz}. Opfer: ${g.opfer.name}, ${g.opfer.wer}.
 Figur: ${figur.name}, ${figur.beruf}. Bezug zum Opfer: ${figur.bezug}. Auftreten: ${figur.auftreten}.
-Motiv: ${figur.motiv}. Gelegenheit: ${figur.gelegenheit}. Geheimnis: ${figur.geheimnis}.
-Wissen Runde 1: ${figur.wissen.r1}
-Wissen Runde 2: ${figur.wissen.r2}
-Wissen Runde 3: ${figur.wissen.r3}
+Motiv: ${figur.motiv}. Wo sie zur Tatzeit war: ${figur.gelegenheit}. Geheimnis: ${figur.geheimnis}.
 Die anderen am Tisch: ${andere}.
-${meine.length ? meine.map((b) => `In Runde ${b.runde} legt diese Figur selbst ein Beweisstück auf den Tisch: "${b.name}" (${b.text}). Gefunden: ${b.fundort}.
-Schreibe dafür in dieser Runde das Feld "beweis_satz": 1 bis 2 Sätze in Ich-Form, mit denen sie das Stück zeigt und sagt, wo sie es gefunden hat.`).join("\n") : ""}
+Das sagt die Figur im Tischgespräch (steht schon fest, passe die privaten Seiten daran an):
+Runde 1: ${meineZeilen(1)}
+Runde 2: ${meineZeilen(2)}
+Runde 3: ${meineZeilen(3)}
 ${istTaeter
     ? `DIESE FIGUR IST DER TÄTER. Tat: ${g.tat.hergang} Motiv: ${g.motiv}
-In Runde 1 und 2 weiß die Figur das selbst noch nicht: Schreibe diese Seiten so, dass sie ehrlich klingen,
+Auf den Seiten von Runde 1 und 2 erfährt die Person das noch nicht: Schreibe sie so, dass sie ehrlich klingen,
 aber im Rückblick zur Tat passen.
 Auf der Seite von Runde 3 steht in "du_bist_es" ein Text in Du-Form (4 bis 6 Sätze): Du warst es, so ist es passiert,
-und dein Ziel ist jetzt, nicht entdeckt zu werden.
-WICHTIG: Die "saetze" und "fragen" liest die Figur laut vor, alle am Tisch hören sie. Auch in Runde 3 gesteht die Figur
-darin NICHTS. Sie verteidigt sich, erklärt Belastendes harmlos und lenkt den Verdacht auf andere.
-In "verschweigen" steht, was sie auf keinen Fall sagen darf.`
+und dein Ziel ist jetzt, nicht entdeckt zu werden. In "verschweigen" steht, was du auf keinen Fall sagen darfst.
+Die "fragen" stellt die Figur laut am Tisch: Sie gesteht darin nichts und lenkt den Verdacht auf andere.`
     : `Diese Figur ist unschuldig, weiß das aber selbst nicht sicher. Setze "du_bist_es" auf "".`}
 ${hinweis ? `\nDein letzter Versuch hatte Fehler, vermeide sie diesmal: ${hinweis}\n` : ""}
 REGELN:
-- "wissen" steht in Du-Form und ist privat: was du in dieser Runde weißt oder neu erfährst.
-- Pro Runde genau 2 "saetze" zum Vorlesen, in Ich-Form, je 1 bis 3 Sätze lang. Sie klingen wie gesprochen,
-  verraten nie mehr, als die Figur in dieser Runde weiß, und nennen niemals den Täter.
-- Der Abend baut sich langsam auf, niemand verteidigt sich schon in Runde 1:
-  Runde 1 ist das Kennenlernen. Satz 1: Die Figur stellt sich vor (Name, wer sie ist, was sie mit dem Opfer verband)
-  und sagt, wie sie die Nachricht vom Tod getroffen hat. Satz 2: wo sie am Abend war und eine kleine Beobachtung.
-  Noch keine Anschuldigungen, keine Rechtfertigungen.
-  Runde 2: Die Figur reagiert auf die Beweisstücke aus Runde 1, muss etwas zugeben und äußert einen ersten Verdacht.
-  Runde 3: Zuspitzung. Die Figur verteidigt sich gegen das, was sie belastet, und sagt, wen sie für verdächtig hält.
-- "fragen": 2 Fragen an bestimmte andere Figuren, mit Namen. In Runde 1 neugierig, erst ab Runde 2 bohrend.
-- "beweis_satz" ist "" in jeder Runde, in der die Figur kein Beweisstück bringt.
-- "zugeben" und "verschweigen" sind nie leer: je ein konkreter Satz in Du-Form.
-- Eine Seite verrät nichts aus einer späteren Runde.
-- Schreibe nichts in den Text, was wie ein Platzhalter aussieht.
+- "wissen" steht in Du-Form und ist privat: was du in dieser Runde weißt und denkst (2 bis 4 Sätze).
+- "fragen": 2 Fragen für die freie Diskussion nach dem Gespräch, an bestimmte andere Figuren, mit Namen.
+  In Runde 1 neugierig, erst ab Runde 2 bohrend.
+- "zugeben" (das gibst du zu, wenn man dich fragt) und "verschweigen" sind nie leer: je ein konkreter Satz in Du-Form.
+- Eine Seite verrät nichts aus einer späteren Runde. Schreibe nichts, was wie ein Platzhalter aussieht.
 
 FORMAT (JSON):
 {"innenseite":"3 bis 5 Sätze: wer du bist, in Du-Form",
- "runden":[{"nr":1,"wissen":"Du-Form","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""},
-           {"nr":2,"wissen":"","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""},
-           {"nr":3,"du_bist_es":"","wissen":"","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""}]}`;
+ "runden":[{"nr":1,"wissen":"","fragen":["",""],"zugeben":"","verschweigen":""},
+           {"nr":2,"wissen":"","fragen":["",""],"zugeben":"","verschweigen":""},
+           {"nr":3,"du_bist_es":"","wissen":"","fragen":["",""],"zugeben":"","verschweigen":""}]}`;
 }
 
 /* ---------- Hilfen ---------- */
@@ -150,21 +180,45 @@ export function pruefeGerippe(g, eingabe) {
   return fehler;
 }
 
-// Prüft ein einzelnes Heft. Ein Geständnis in den Vorlese-Sätzen wäre ein Spoiler für den ganzen Tisch.
+// Ein Geständnis in einer gesprochenen Zeile wäre ein Spoiler für den ganzen Tisch.
 const GESTAENDNIS = /\bich\b[^.!?]*\b(get[öo]tet|ermordet|umgebracht|erschlagen|erstickt|erstochen|erw[üu]rgt|vergiftet)\b|\bich bin (der|die) (t[äa]ter|m[öo]rder)(in)?\b|\bmein(e|en|em)? (mord|tat)\b|\bich war es\b/i;
+const KUERZEL = /\b[FB][1-9]\b/;
+
+export function pruefeDrehbuch(g, d) {
+  const fehler = [];
+  if (!Array.isArray(d.runden) || d.runden.length !== 3) return ["Es müssen genau 3 Runden sein"];
+  const ids = g.figuren.map((f) => f.id);
+  d.runden.forEach((r, i) => {
+    const nr = i + 1, zeilen = Array.isArray(r.zeilen) ? r.zeilen : [];
+    if (r.nr !== nr) fehler.push(`Runde ${nr}: falsche Nummer`);
+    if (zeilen.length < 12) fehler.push(`Runde ${nr}: zu wenige Zeilen (${zeilen.length})`);
+    for (const id of ids) if (zeilen.filter((z) => z.figur === id).length < 2) fehler.push(`Runde ${nr}: ${id} spricht weniger als 2 Mal`);
+    for (const z of zeilen) {
+      if (!ids.includes(z.figur) || !z.text) fehler.push(`Runde ${nr}: Zeile ohne Figur oder Text`);
+      if (GESTAENDNIS.test(z.text || "")) fehler.push(`Runde ${nr}: eine Zeile klingt wie ein Geständnis ("${String(z.text).slice(0, 50)}")`);
+      if (KUERZEL.test(z.text || "")) fehler.push(`Runde ${nr}: Kürzel statt Name im Text`);
+    }
+    for (const b of g.beweise.filter((b) => b.runde === nr)) {
+      const treffer = zeilen.filter((z) => z.beweis === b.id);
+      if (treffer.length !== 1 || treffer[0].figur !== b.gebracht_von) fehler.push(`Runde ${nr}: ${b.id} muss genau einmal von ${b.gebracht_von} gebracht werden`);
+    }
+    if (zeilen.some((z) => z.beweis && !g.beweise.some((b) => b.id === z.beweis && b.runde === nr))) fehler.push(`Runde ${nr}: Beweisstück in der falschen Runde`);
+  });
+  return [...new Set(fehler)];
+}
+
 export function pruefeHeft(g, figur, h) {
   const fehler = [];
   if (!h.innenseite) fehler.push("Innenseite fehlt");
   if (!Array.isArray(h.runden) || h.runden.length !== 3) return ["Es müssen genau 3 Runden sein"];
   h.runden.forEach((r, i) => {
     if (r.nr !== i + 1) fehler.push(`Runde ${i + 1}: falsche Nummer`);
-    if (!Array.isArray(r.saetze) || r.saetze.length !== 2 || r.saetze.some((x) => !x)) fehler.push(`Runde ${i + 1}: genau 2 Sätze zum Vorlesen`);
     if (!r.wissen || !r.zugeben || !r.verschweigen) fehler.push(`Runde ${i + 1}: wissen, zugeben oder verschweigen ist leer`);
-    for (const x of [...(r.saetze || []), ...(r.fragen || [])]) {
-      if (GESTAENDNIS.test(x || "")) fehler.push(`Runde ${i + 1}: ein Vorlese-Satz klingt wie ein Geständnis ("${String(x).slice(0, 50)}")`);
-      if (/\bF[1-9]\b/.test(x || "")) fehler.push(`Runde ${i + 1}: Kürzel statt Name`);
+    if (!Array.isArray(r.fragen) || r.fragen.length < 1) fehler.push(`Runde ${i + 1}: Fragen fehlen`);
+    for (const x of r.fragen || []) {
+      if (GESTAENDNIS.test(x || "")) fehler.push(`Runde ${i + 1}: eine Frage klingt wie ein Geständnis`);
+      if (KUERZEL.test(x || "")) fehler.push(`Runde ${i + 1}: Kürzel statt Name`);
     }
-    if (g.beweise.some((b) => b.gebracht_von === figur.id && b.runde === r.nr) && !r.beweis_satz) fehler.push(`Runde ${i + 1}: beweis_satz fehlt`);
     const sollTaeterSeite = g.taeter === figur.id && r.nr === 3;
     if (sollTaeterSeite && (!r.du_bist_es || r.du_bist_es.length < 60)) fehler.push("Runde 3: der Text du_bist_es fehlt oder ist zu kurz");
     if (!sollTaeterSeite && r.du_bist_es) fehler.push(`Runde ${i + 1}: du_bist_es muss leer sein`);
@@ -172,8 +226,8 @@ export function pruefeHeft(g, figur, h) {
   return fehler;
 }
 
-// Spoiler-Prüfung ohne KI: grobe, aber sichere Regeln
-export function pruefeSpoiler(g, hefte) {
+// Spoiler-Prüfung ohne KI über alles, was mehr als eine Person sieht: grobe, aber sichere Regeln
+export function pruefeSpoiler(g, hefte, drehbuch) {
   const fehler = [];
   const taeter = g.figuren.find((f) => f.id === g.taeter);
   const verdacht = /(m[öo]rder|t[äa]ter)(in)?\b/i;
@@ -181,65 +235,55 @@ export function pruefeSpoiler(g, hefte) {
   for (const t of oeffentlich) {
     if (t && verdacht.test(t) && t.includes(taeter.name)) fehler.push("Öffentlicher Text nennt den Täter: " + t.slice(0, 60));
   }
+  for (const r of drehbuch.runden) for (const z of r.zeilen) {
+    if (GESTAENDNIS.test(z.text)) fehler.push(`Gespräch Runde ${r.nr}: Geständnis`);
+  }
   for (const [id, h] of Object.entries(hefte)) {
     for (const r of h.runden) {
       if (r.du_bist_es && !(id === g.taeter && r.nr === 3)) fehler.push(`${id} Runde ${r.nr}: verrät die Täterrolle zu früh`);
-      for (const s of r.saetze) if (verdacht.test(s) && s.includes(taeter.name)) fehler.push(`${id} Runde ${r.nr}: Satz nennt den Täter`);
     }
     if (id === g.taeter && !h.runden.find((r) => r.nr === 3)?.du_bist_es) fehler.push("Dem Täter fehlt die letzte Seite");
   }
   return fehler;
 }
 
-// Die Sprechreihenfolge setzt der Code zusammen, nicht die KI: so stimmt sie in allen Heften überein.
-export function baueDialog(g, hefte) {
-  const runden = [];
-  for (const nr of [1, 2, 3]) {
-    const n = g.figuren.length, start = (nr - 1) * 2 % n, zeilen = [];
-    for (const durchgang of [0, 1]) {
-      for (let i = 0; i < n; i++) {
-        const f = g.figuren[(start + i) % n];
-        zeilen.push({ figur: f.id, name: f.name, text: hefte[f.id].runden.find((r) => r.nr === nr).saetze[durchgang] });
-      }
-    }
-    runden.push({ nr, gang: ["Vorspeise", "Hauptgang", "Dessert"][nr - 1], zeilen,       beweise: g.beweise.filter((b) => b.runde === nr).map((b) => ({ ...b,
-        bringer: g.figuren.find((f) => f.id === b.gebracht_von)?.name,
-        satz: hefte[b.gebracht_von]?.runden.find((r) => r.nr === nr)?.beweis_satz || "" })) });
-  }
-  return runden;
+// Macht aus dem Drehbuch den Ablauf, der in allen Heften gleich steht
+export function baueDialog(g, drehbuch) {
+  const name = (id) => g.figuren.find((f) => f.id === id)?.name || id;
+  return drehbuch.runden.map((r) => ({
+    nr: r.nr, gang: ["Vorspeise", "Hauptgang", "Dessert"][r.nr - 1],
+    zeilen: r.zeilen.map((z) => ({ figur: z.figur, name: name(z.figur), text: z.text, beweis: g.beweise.find((b) => b.id === z.beweis) || null })),
+    beweise: g.beweise.filter((b) => b.runde === r.nr),
+  }));
 }
 
 /* ---------- Ablauf ---------- */
-export async function erzeugeFall(eingabe, callModel, log = () => {}) {
-  let g, fehler = [];
-  for (let versuch = 1; versuch <= 3; versuch++) {
+// Fragt die KI, prüft die Antwort und fragt bei Fehlern mit Hinweis bis zu dreimal neu.
+async function mitPruefung(was, baue, pruefe, callModel, log) {
+  let hinweis = "";
+  for (let versuch = 1; ; versuch++) {
+    let ergebnis, mangel;
     try {
-        g = leseJson(await callModel(promptGerippe(eingabe) + (fehler.length ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${fehler.join("; ")}` : ""), "gerippe"));
-      fehler = pruefeGerippe(g, eingabe);
-    } catch (e) { fehler = ["Antwort nicht lesbar: " + e.message.slice(0, 80)]; }
-    log(`Gerippe Versuch ${versuch}: ${fehler.length ? fehler.join("; ") : "in Ordnung"}`);
-    if (!fehler.length) break;
+      ergebnis = leseJson(await callModel(baue(hinweis), was));
+      mangel = pruefe(ergebnis);
+    } catch (e) { mangel = ["Antwort nicht lesbar: " + e.message.slice(0, 80)]; }
+    log(`${was} Versuch ${versuch}: ${mangel.length ? mangel.join("; ") : "in Ordnung"}`);
+    if (!mangel.length) return ergebnis;
+    hinweis = mangel.join("; ");
+    if (versuch >= 3) throw new Error(`${was} nicht brauchbar: ${hinweis}`);
   }
-  if (fehler.length) throw new Error("Gerippe nicht brauchbar: " + fehler.join("; "));
+}
 
+export async function erzeugeFall(eingabe, callModel, log = () => {}) {
+  const g = await mitPruefung("gerippe",
+    (h) => promptGerippe(eingabe) + (h ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${h}` : ""),
+    (x) => pruefeGerippe(x, eingabe), callModel, log);
+  const drehbuch = await mitPruefung("drehbuch", (h) => promptDrehbuch(g, eingabe, h), (x) => pruefeDrehbuch(g, x), callModel, log);
   const hefte = {};
   for (const f of g.figuren) {
-    // Ein Heft, das sich nicht lesen lässt oder die Prüfung nicht besteht, wird bis zu dreimal neu angefragt
-    let hinweis = "";
-    for (let versuch = 1; ; versuch++) {
-      let h, mangel;
-      try {
-        h = leseJson(await callModel(promptHeft(g, f, eingabe, hinweis), "heft " + f.id));
-        mangel = pruefeHeft(g, f, h);
-      } catch (e) { mangel = ["Antwort nicht lesbar: " + e.message.slice(0, 60)]; }
-      if (!mangel.length) { hefte[f.id] = h; break; }
-      log(`Heft ${f.id} Versuch ${versuch}: ${mangel.join("; ")}`);
-      hinweis = mangel.join("; ");
-      if (versuch >= 3) throw new Error(`Heft ${f.id} nicht brauchbar: ${hinweis}`);
-    }
-    log(`Heft ${f.id} (${f.name}) geschrieben`);
+    hefte[f.id] = await mitPruefung("heft " + f.id, (h) => promptHeft(g, f, eingabe, drehbuch, h), (x) => pruefeHeft(g, f, x), callModel, log);
   }
-  const spoiler = pruefeSpoiler(g, hefte);
+  const spoiler = pruefeSpoiler(g, hefte, drehbuch);
   log(spoiler.length ? "Spoiler-Prüfung: " + spoiler.join("; ") : "Spoiler-Prüfung: nichts gefunden");
-  return { gerippe: g, hefte, dialog: baueDialog(g, hefte), spoiler };
+  return { gerippe: g, drehbuch, hefte, dialog: baueDialog(g, drehbuch), spoiler };
 }

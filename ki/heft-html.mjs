@@ -5,6 +5,7 @@ const p = (s) => `<p>${esc(s)}</p>`;
 
 export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler }) {
   const fig = Object.fromEntries(g.figuren.map((f) => [f.id, f]));
+  const beweisHtml = (b) => `<div class="beweis"><b>${esc(b.name)}</b>${b.fundort ? ` <small>(${esc(b.fundort)})</small>` : ""}${p(b.text)}</div>`;
   const hefteHtml = g.figuren.map((f) => {
     const h = hefte[f.id];
     return `<details class="heft"><summary>Rollenheft: ${esc(f.name)} <small>${esc(f.beruf)}</small></summary>
@@ -14,17 +15,15 @@ export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler
       ${h.runden.map((r) => `<section class="seite"><h4>Seite Runde ${r.nr}</h4>
         ${r.du_bist_es ? `<p class="geheim">${esc(r.du_bist_es)}</p>` : ""}
         ${p(r.wissen)}
-        <p><b>Deine Sätze:</b></p><ol>${r.saetze.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-        ${r.beweis_satz ? `<p><b>Dein Beweisstück:</b> ${esc(r.beweis_satz)}</p>` : ""}
-        <p><b>Fragen an die anderen:</b></p><ul>${(r.fragen || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <p><b>Deine Zeilen im Gespräch:</b></p><ul>${dialog[r.nr - 1].zeilen.filter((z) => z.figur === f.id).map((z) => `<li>${esc(z.text)}</li>`).join("")}</ul>
+        <p><b>Fragen für die freie Diskussion:</b></p><ul>${(r.fragen || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
         <p><b>Das gibst du zu:</b> ${esc(r.zugeben)}<br><b>Das verschweigst du:</b> ${esc(r.verschweigen)}</p></section>`).join("")}
     </details>`;
   }).join("");
 
   const ablauf = dialog.map((r) => `<h3>Runde ${r.nr}: ${r.gang}</h3>
-    <ol class="dialog">${r.zeilen.map((z) => `<li><b>${esc(z.name)}:</b> ${esc(z.text)}</li>`).join("")}</ol>
-    <p class="hinweis">Dann kommen neue Beweisstücke auf den Tisch, danach freie Diskussion:</p>
-    ${r.beweise.map((b) => `<div class="beweis">${b.bringer ? `<p><b>${esc(b.bringer)}</b> legt etwas auf den Tisch${b.satz ? `: „${esc(b.satz)}“` : "."}</p>` : ""}<b>${esc(b.name)}</b>${b.fundort ? ` <small>(${esc(b.fundort)})</small>` : ""}${p(b.text)}</div>`).join("")}`).join("");
+    <div class="dialog">${r.zeilen.map((z) => `<p><b>${esc(z.name)}:</b> ${esc(z.text)}</p>${z.beweis ? beweisHtml(z.beweis) : ""}`).join("")}</div>
+    <p class="hinweis">Danach freie Diskussion, bis der nächste Gang kommt.</p>`).join("");
 
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(g.titel)} (Probefall)</title>
@@ -42,7 +41,7 @@ summary small{color:var(--wine);font-family:"Cormorant Garamond",serif;font-size
 .seite{border-top:1px dashed var(--champagne);margin-top:10px}
 .geheim{background:var(--oxblood);color:var(--ivory);padding:10px 14px;border-radius:4px}
 .beweis{border-left:3px solid var(--gold);padding:2px 12px;margin:10px 0;background:#fff8ee}
-.hinweis{font-style:italic}.dialog li{margin:4px 0}
+.hinweis{font-style:italic}.dialog p{margin:6px 0}
 .loesung{background:var(--espresso);color:var(--ivory)}.loesung summary,.loesung h4{color:var(--champagne)}
 </style></head><body><main>
 <p class="meta">Probefall aus dem KI-Test · Modell ${esc(modell)} · ${verbrauch.aufrufe} Aufrufe, ${Math.round(verbrauch.sekunden)} Sekunden
@@ -52,7 +51,7 @@ ${spoiler.length ? `<br>Spoiler-Prüfung meldet: ${esc(spoiler.join("; "))}` : "
 <h2>Einleitung zum Vorlesen</h2>${p(g.einleitung)}
 <p><b>Das Opfer:</b> ${esc(g.opfer.name)}, ${esc(g.opfer.wer)}</p>
 <h2>Die Figuren</h2><ul>${g.figuren.map((f) => `<li><b>${esc(f.name)}</b>, ${esc(f.beruf)}: ${esc(f.bezug)}</li>`).join("")}</ul>
-<h2>Ablauf mit Sprechreihenfolge</h2>${ablauf}
+<h2>Das Tischgespräch</h2>${ablauf}
 <h2>Die sechs Rollenhefte</h2><p class="hinweis">Zum Aufklappen. Im echten Spiel sieht jede Person nur ihr eigenes Heft, Seite für Seite.</p>${hefteHtml}
 <h2>Nur für den Erzähler</h2>
 <details class="loesung"><summary>Lösung aufklappen</summary>
