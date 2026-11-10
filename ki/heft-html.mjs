@@ -15,7 +15,8 @@ export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler
       ${h.runden.map((r) => `<section class="seite"><h4>Seite Runde ${r.nr}</h4>
         ${r.du_bist_es ? `<p class="geheim">${esc(r.du_bist_es)}</p>` : ""}
         ${p(r.wissen)}
-        <p><b>Deine Zeilen im Gespräch:</b></p><ul>${dialog[r.nr - 1].zeilen.filter((z) => z.figur === f.id).map((z) => `<li>${esc(z.text)}</li>`).join("")}</ul>
+        <p><b>Das Skript dieser Runde</b> (deine Zeilen sind markiert):</p>
+        <div class="dialog skript">${dialog[r.nr - 1].zeilen.map((z) => `<p${z.figur === f.id ? ' class="ich"' : ""}><b>${z.figur === f.id ? "DU" : esc(z.name)}:</b> ${esc(z.text)}</p>${z.beweis ? beweisHtml(z.beweis) : ""}`).join("")}</div>
         <p><b>Fragen für die freie Diskussion:</b></p><ul>${(r.fragen || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
         <p><b>Das gibst du zu:</b> ${esc(r.zugeben)}<br><b>Das verschweigst du:</b> ${esc(r.verschweigen)}</p></section>`).join("")}
     </details>`;
@@ -41,7 +42,7 @@ summary small{color:var(--wine);font-family:"Cormorant Garamond",serif;font-size
 .seite{border-top:1px dashed var(--champagne);margin-top:10px}
 .geheim{background:var(--oxblood);color:var(--ivory);padding:10px 14px;border-radius:4px}
 .beweis{border-left:3px solid var(--gold);padding:2px 12px;margin:10px 0;background:#fff8ee}
-.hinweis{font-style:italic}.dialog p{margin:6px 0}
+.hinweis{font-style:italic}.dialog p{margin:6px 0}.skript{font-size:.92em}.skript .ich{background:var(--champagne);padding:4px 8px;border-radius:4px}
 .loesung{background:var(--espresso);color:var(--ivory)}.loesung summary,.loesung h4{color:var(--champagne)}
 </style></head><body><main>
 <p class="meta">Probefall aus dem KI-Test · Modell ${esc(modell)} · ${verbrauch.aufrufe} Aufrufe, ${Math.round(verbrauch.sekunden)} Sekunden
