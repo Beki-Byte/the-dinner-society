@@ -35,6 +35,10 @@ REGELN FÜR DEN FALL:
   auf den Tisch. Ein Beweisstück ist ein Gegenstand oder ein Schriftstück mit ausformuliertem Wortlaut
   (z. B. Zeitungsausschnitt, Brief, Quittung, Foto mit Beschriftung, Fahrkarte). Niemals ein Geständnis,
   niemals eine Zeugenaussage, die den Täter nennt, und nichts, was 1958 nicht möglich war.
+- Beweise fallen nicht vom Himmel: Jedes Beweisstück bringt eine der Figuren selbst auf den Tisch ("gebracht_von").
+  "fundort" sagt, wo und wie sie es gefunden hat (z. B. im Zimmer einer anderen Figur, im Kamin, in einer Manteltasche).
+  Jede der ${n} Figuren bringt genau ein Beweisstück. Niemand bringt ein Stück, das ihn selbst belastet.
+  So entsteht ein Hin und Her: Wer in einer Runde jemanden belastet, wird in einer späteren selbst belastet.
 - Die Beweise aus Runde 1 und 2 belasten jeweils mindestens 2 Figuren, auch Unschuldige.
 - Der entscheidende Beweis liegt in Runde 3. Er nennt den Täter nicht beim Namen: Man muss ihn mit einem
   früheren Beweis oder einer Aussage verbinden, um den Täter zu erkennen. Die Auflösung erklärt diese Kette Schritt für Schritt.
@@ -52,7 +56,7 @@ FORMAT (JSON):
  "figuren":[{"id":"F1","name":"","beruf":"","bezug":"","auftreten":"",
    "kostuem":{"einfach":"","aufwendig":""},"motiv":"","gelegenheit":"","geheimnis":"",
    "wissen":{"r1":"was die Figur zu Beginn weiß","r2":"was sie nach Runde 1 erfährt oder zugeben muss","r3":"was sie nach Runde 2 erfährt"}}],
- "beweise":[{"id":"B1","runde":1,"name":"","text":"Wortlaut oder Beschreibung zum Ausdrucken","zeigt_auf":["F1","F2"],"entscheidend":false}],
+ "beweise":[{"id":"B1","runde":1,"name":"","gebracht_von":"F3","fundort":"","text":"Wortlaut oder Beschreibung zum Ausdrucken","zeigt_auf":["F1","F2"],"entscheidend":false}],
  "aufloesung":"Wer, wie, warum und welche Beweise es zeigen; 8 bis 12 Sätze"}`;
 }
 
@@ -60,6 +64,7 @@ FORMAT (JSON):
 // Die KI bekommt nur, was diese Figur wissen darf. Nur das Heft des Täters kennt die Tat.
 export function promptHeft(g, figur, eingabe, hinweis = "") {
   const istTaeter = g.taeter === figur.id;
+  const meine = g.beweise.filter((b) => b.gebracht_von === figur.id);
   const andere = g.figuren.filter((f) => f.id !== figur.id).map((f) => `${f.name} (${f.beruf}, ${f.bezug})`).join("; ");
   return `${REGELN}
 
@@ -71,6 +76,8 @@ Wissen Runde 1: ${figur.wissen.r1}
 Wissen Runde 2: ${figur.wissen.r2}
 Wissen Runde 3: ${figur.wissen.r3}
 Die anderen am Tisch: ${andere}.
+${meine.length ? meine.map((b) => `In Runde ${b.runde} legt diese Figur selbst ein Beweisstück auf den Tisch: "${b.name}" (${b.text}). Gefunden: ${b.fundort}.
+Schreibe dafür in dieser Runde das Feld "beweis_satz": 1 bis 2 Sätze in Ich-Form, mit denen sie das Stück zeigt und sagt, wo sie es gefunden hat.`).join("\n") : ""}
 ${istTaeter
     ? `DIESE FIGUR IST DER TÄTER. Tat: ${g.tat.hergang} Motiv: ${g.motiv}
 In Runde 1 und 2 weiß die Figur das selbst noch nicht: Schreibe diese Seiten so, dass sie ehrlich klingen,
@@ -93,15 +100,16 @@ REGELN:
   Runde 2: Die Figur reagiert auf die Beweisstücke aus Runde 1, muss etwas zugeben und äußert einen ersten Verdacht.
   Runde 3: Zuspitzung. Die Figur verteidigt sich gegen das, was sie belastet, und sagt, wen sie für verdächtig hält.
 - "fragen": 2 Fragen an bestimmte andere Figuren, mit Namen. In Runde 1 neugierig, erst ab Runde 2 bohrend.
+- "beweis_satz" ist "" in jeder Runde, in der die Figur kein Beweisstück bringt.
 - "zugeben" und "verschweigen" sind nie leer: je ein konkreter Satz in Du-Form.
 - Eine Seite verrät nichts aus einer späteren Runde.
 - Schreibe nichts in den Text, was wie ein Platzhalter aussieht.
 
 FORMAT (JSON):
 {"innenseite":"3 bis 5 Sätze: wer du bist, in Du-Form",
- "runden":[{"nr":1,"wissen":"Du-Form","saetze":["",""],"fragen":["",""],"zugeben":"","verschweigen":""},
-           {"nr":2,"wissen":"","saetze":["",""],"fragen":["",""],"zugeben":"","verschweigen":""},
-           {"nr":3,"du_bist_es":"","wissen":"","saetze":["",""],"fragen":["",""],"zugeben":"","verschweigen":""}]}`;
+ "runden":[{"nr":1,"wissen":"Du-Form","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""},
+           {"nr":2,"wissen":"","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""},
+           {"nr":3,"du_bist_es":"","wissen":"","saetze":["",""],"beweis_satz":"","fragen":["",""],"zugeben":"","verschweigen":""}]}`;
 }
 
 /* ---------- Hilfen ---------- */
@@ -124,6 +132,11 @@ export function pruefeGerippe(g, eingabe) {
   for (const f of g.figuren || []) {
     if (!f.motiv || !f.geheimnis || !f.bezug) fehler.push(`${f.id}: Motiv, Geheimnis oder Bezug fehlt`);
     if (!f.wissen?.r1 || !f.wissen?.r2 || !f.wissen?.r3) fehler.push(`${f.id}: Wissen pro Runde fehlt`);
+  }
+  for (const b of g.beweise || []) {
+    if (!ids.includes(b.gebracht_von)) fehler.push(`${b.id}: gebracht_von muss eine Figur sein`);
+    else if ((b.zeigt_auf || []).includes(b.gebracht_von)) fehler.push(`${b.id}: niemand bringt ein Beweisstück gegen sich selbst`);
+    if (!b.fundort) fehler.push(`${b.id}: Fundort fehlt`);
   }
   const taeter = (g.figuren || []).find((f) => f.id === g.taeter);
   const offen = [g.titel, g.einleitung, ...(g.beweise || []).map((b) => b.name + " " + b.text)];
@@ -151,6 +164,7 @@ export function pruefeHeft(g, figur, h) {
       if (GESTAENDNIS.test(x || "")) fehler.push(`Runde ${i + 1}: ein Vorlese-Satz klingt wie ein Geständnis ("${String(x).slice(0, 50)}")`);
       if (/\bF[1-9]\b/.test(x || "")) fehler.push(`Runde ${i + 1}: Kürzel statt Name`);
     }
+    if (g.beweise.some((b) => b.gebracht_von === figur.id && b.runde === r.nr) && !r.beweis_satz) fehler.push(`Runde ${i + 1}: beweis_satz fehlt`);
     const sollTaeterSeite = g.taeter === figur.id && r.nr === 3;
     if (sollTaeterSeite && (!r.du_bist_es || r.du_bist_es.length < 60)) fehler.push("Runde 3: der Text du_bist_es fehlt oder ist zu kurz");
     if (!sollTaeterSeite && r.du_bist_es) fehler.push(`Runde ${i + 1}: du_bist_es muss leer sein`);
@@ -188,7 +202,9 @@ export function baueDialog(g, hefte) {
         zeilen.push({ figur: f.id, name: f.name, text: hefte[f.id].runden.find((r) => r.nr === nr).saetze[durchgang] });
       }
     }
-    runden.push({ nr, gang: ["Vorspeise", "Hauptgang", "Dessert"][nr - 1], zeilen, beweise: g.beweise.filter((b) => b.runde === nr) });
+    runden.push({ nr, gang: ["Vorspeise", "Hauptgang", "Dessert"][nr - 1], zeilen,       beweise: g.beweise.filter((b) => b.runde === nr).map((b) => ({ ...b,
+        bringer: g.figuren.find((f) => f.id === b.gebracht_von)?.name,
+        satz: hefte[b.gebracht_von]?.runden.find((r) => r.nr === nr)?.beweis_satz || "" })) });
   }
   return runden;
 }

@@ -15,6 +15,7 @@ export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler
         ${r.du_bist_es ? `<p class="geheim">${esc(r.du_bist_es)}</p>` : ""}
         ${p(r.wissen)}
         <p><b>Deine Sätze:</b></p><ol>${r.saetze.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+        ${r.beweis_satz ? `<p><b>Dein Beweisstück:</b> ${esc(r.beweis_satz)}</p>` : ""}
         <p><b>Fragen an die anderen:</b></p><ul>${(r.fragen || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
         <p><b>Das gibst du zu:</b> ${esc(r.zugeben)}<br><b>Das verschweigst du:</b> ${esc(r.verschweigen)}</p></section>`).join("")}
     </details>`;
@@ -22,8 +23,8 @@ export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler
 
   const ablauf = dialog.map((r) => `<h3>Runde ${r.nr}: ${r.gang}</h3>
     <ol class="dialog">${r.zeilen.map((z) => `<li><b>${esc(z.name)}:</b> ${esc(z.text)}</li>`).join("")}</ol>
-    <p class="hinweis">Danach freie Diskussion. Neue Beweisstücke auf den Tisch:</p>
-    ${r.beweise.map((b) => `<div class="beweis"><b>${esc(b.name)}</b>${p(b.text)}</div>`).join("")}`).join("");
+    <p class="hinweis">Dann kommen neue Beweisstücke auf den Tisch, danach freie Diskussion:</p>
+    ${r.beweise.map((b) => `<div class="beweis">${b.bringer ? `<p><b>${esc(b.bringer)}</b> legt etwas auf den Tisch${b.satz ? `: „${esc(b.satz)}“` : "."}</p>` : ""}<b>${esc(b.name)}</b>${b.fundort ? ` <small>(${esc(b.fundort)})</small>` : ""}${p(b.text)}</div>`).join("")}`).join("");
 
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(g.titel)} (Probefall)</title>
