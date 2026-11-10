@@ -24,12 +24,24 @@ ${eingabe.gaeste.map((g, i) => `- F${i + 1} für ${g.name} (Wunsch: ${g.rolle ||
 
 REGELN FÜR DEN FALL:
 - Das Opfer ist keine der ${n} Figuren. Genau eine Figur ist der Täter.
-- Jede Figur hat einen Bezug zum Opfer (z. B. Nichte, Arzt, Geschäftspartner), ein glaubhaftes Motiv,
-  eine Gelegenheit und ein Geheimnis, das sie verdächtig macht. Jeder soll verdächtig wirken.
+- Lege zuerst fest, wer das Opfer ist und warum es im Mittelpunkt steht (z. B. das Geburtstagskind, dem das Gut gehört).
+  Jeder "bezug" beschreibt die Beziehung der Figur zu genau diesem Opfer. Prüfe, dass Verwandtschaft, Besitz
+  und Testament zusammenpassen: Nur wer etwas besitzt, kann es vererben.
+- Jede Figur bekommt einen vollen Namen, der zu Ort und Zeit passt, und ein eigenes Motiv. Keine zwei Motive gleichen sich.
+- Jede Figur war zur Tatzeit an einem anderen Ort und hat dafür eine Erklärung, die sich nicht sofort beweisen lässt.
+  Höchstens zwei Figuren waren in der Nähe des Tatorts.
+- Jede Figur hat ein Geheimnis, das sie verdächtig macht, aber nichts mit dem Mord zu tun haben muss.
 - Es gibt 3 Runden: 1 Vorspeise, 2 Hauptgang, 3 Dessert. In jeder Runde kommen 2 neue Beweisstücke
-  auf den Tisch (z. B. Zeitungsausschnitt, Brille, Foto, Brief). Jedes zeigt auf mindestens 2 Figuren.
-- Der Fall ist fair lösbar, aber erst mit dem entscheidenden Beweis aus Runde 3.
-- Die Einleitung zum Vorlesen verrät weder Täter noch Motiv.
+  auf den Tisch. Ein Beweisstück ist ein Gegenstand oder ein Schriftstück mit ausformuliertem Wortlaut
+  (z. B. Zeitungsausschnitt, Brief, Quittung, Foto mit Beschriftung, Fahrkarte). Niemals ein Geständnis,
+  niemals eine Zeugenaussage, die den Täter nennt, und nichts, was 1958 nicht möglich war.
+- Die Beweise aus Runde 1 und 2 belasten jeweils mindestens 2 Figuren, auch Unschuldige.
+- Der entscheidende Beweis liegt in Runde 3. Er nennt den Täter nicht beim Namen: Man muss ihn mit einem
+  früheren Beweis oder einer Aussage verbinden, um den Täter zu erkennen. Die Auflösung erklärt diese Kette Schritt für Schritt.
+- Titel, Einleitung und Beweistexte verraten weder Täter noch Motiv. In keinem Text stehen Kürzel wie F1 oder B2,
+  immer die Namen.
+- "wissen" der Figuren: r1 ist, was sie zu Beginn offen erzählt; r2 und r3 sind Dinge, die sie zugeben muss,
+  weil ein Beweisstück der Runde davor sie dazu zwingt.
 - Kostüme: eine einfache Variante aus dem Kleiderschrank und eine aufwändigere.
 
 FORMAT (JSON):
@@ -46,7 +58,7 @@ FORMAT (JSON):
 
 /* ---------- Schritt 2: ein Rollenheft pro Figur ---------- */
 // Die KI bekommt nur, was diese Figur wissen darf. Nur das Heft des Täters kennt die Tat.
-export function promptHeft(g, figur, eingabe) {
+export function promptHeft(g, figur, eingabe, hinweis = "") {
   const istTaeter = g.taeter === figur.id;
   const andere = g.figuren.filter((f) => f.id !== figur.id).map((f) => `${f.name} (${f.beruf}, ${f.bezug})`).join("; ");
   return `${REGELN}
@@ -62,14 +74,22 @@ Die anderen am Tisch: ${andere}.
 ${istTaeter
     ? `DIESE FIGUR IST DER TÄTER. Tat: ${g.tat.hergang} Motiv: ${g.motiv}
 In Runde 1 und 2 weiß die Figur das selbst noch nicht: Schreibe diese Seiten so, dass sie ehrlich klingen,
-aber im Rückblick zur Tat passen. Die Seite von Runde 3 beginnt mit der Erinnerung an die Tat ("du_bist_es").`
+aber im Rückblick zur Tat passen.
+Auf der Seite von Runde 3 steht in "du_bist_es" ein Text in Du-Form (4 bis 6 Sätze): Du warst es, so ist es passiert,
+und dein Ziel ist jetzt, nicht entdeckt zu werden.
+WICHTIG: Die "saetze" und "fragen" liest die Figur laut vor, alle am Tisch hören sie. Auch in Runde 3 gesteht die Figur
+darin NICHTS. Sie verteidigt sich, erklärt Belastendes harmlos und lenkt den Verdacht auf andere.
+In "verschweigen" steht, was sie auf keinen Fall sagen darf.`
     : `Diese Figur ist unschuldig, weiß das aber selbst nicht sicher. Setze "du_bist_es" auf "".`}
-
+${hinweis ? `\nDein letzter Versuch hatte Fehler, vermeide sie diesmal: ${hinweis}\n` : ""}
 REGELN:
-- Pro Runde genau 2 Sätze zum Vorlesen, in Ich-Form, je 1 bis 3 Sätze lang. Sie verraten nie mehr,
-  als die Figur in dieser Runde weiß, und nennen niemals den Täter.
-- Dazu Stichpunkte für die freie Diskussion.
+- "wissen" steht in Du-Form und ist privat: was du in dieser Runde weißt oder neu erfährst.
+- Pro Runde genau 2 "saetze" zum Vorlesen, in Ich-Form, je 1 bis 3 Sätze lang. Sie klingen wie gesprochen,
+  verraten nie mehr, als die Figur in dieser Runde weiß, und nennen niemals den Täter.
+- "fragen": 2 Fragen an bestimmte andere Figuren, mit Namen.
+- "zugeben" und "verschweigen" sind nie leer: je ein konkreter Satz in Du-Form.
 - Eine Seite verrät nichts aus einer späteren Runde.
+- Schreibe nichts in den Text, was wie ein Platzhalter aussieht.
 
 FORMAT (JSON):
 {"innenseite":"3 bis 5 Sätze: wer du bist, in Du-Form",
@@ -97,7 +117,38 @@ export function pruefeGerippe(g, eingabe) {
   if (ent.length < 1 || ent.some((b) => b.runde !== 3)) fehler.push("Der entscheidende Beweis muss in Runde 3 liegen");
   for (const f of g.figuren || []) {
     if (!f.motiv || !f.geheimnis || !f.bezug) fehler.push(`${f.id}: Motiv, Geheimnis oder Bezug fehlt`);
+    if (!f.wissen?.r1 || !f.wissen?.r2 || !f.wissen?.r3) fehler.push(`${f.id}: Wissen pro Runde fehlt`);
   }
+  const taeter = (g.figuren || []).find((f) => f.id === g.taeter);
+  const offen = [g.titel, g.einleitung, ...(g.beweise || []).map((b) => b.name + " " + b.text)];
+  if (offen.some((t) => /\bF[1-9]\b/.test(t || ""))) fehler.push("In Titel, Einleitung oder Beweisen steht ein Kürzel statt eines Namens");
+  // Der entscheidende Beweis darf den Täter nicht einfach beim Namen nennen
+  if (taeter) {
+    const nachname = taeter.name.trim().split(/\s+/).pop();
+    const vorname = taeter.name.trim().split(/\s+/)[0];
+    for (const b of ent) if (b.text.includes(taeter.name) || (b.text.includes(vorname) && b.text.includes(nachname))) fehler.push("Der entscheidende Beweis nennt den Täter beim Namen");
+  }
+  return fehler;
+}
+
+// Prüft ein einzelnes Heft. Ein Geständnis in den Vorlese-Sätzen wäre ein Spoiler für den ganzen Tisch.
+const GESTAENDNIS = /\bich\b[^.!?]*\b(get[öo]tet|ermordet|umgebracht|erschlagen|erstickt|erstochen|erw[üu]rgt|vergiftet)\b|\bich bin (der|die) (t[äa]ter|m[öo]rder)(in)?\b|\bmein(e|en|em)? (mord|tat)\b|\bich war es\b/i;
+export function pruefeHeft(g, figur, h) {
+  const fehler = [];
+  if (!h.innenseite) fehler.push("Innenseite fehlt");
+  if (!Array.isArray(h.runden) || h.runden.length !== 3) return ["Es müssen genau 3 Runden sein"];
+  h.runden.forEach((r, i) => {
+    if (r.nr !== i + 1) fehler.push(`Runde ${i + 1}: falsche Nummer`);
+    if (!Array.isArray(r.saetze) || r.saetze.length !== 2 || r.saetze.some((x) => !x)) fehler.push(`Runde ${i + 1}: genau 2 Sätze zum Vorlesen`);
+    if (!r.wissen || !r.zugeben || !r.verschweigen) fehler.push(`Runde ${i + 1}: wissen, zugeben oder verschweigen ist leer`);
+    for (const x of [...(r.saetze || []), ...(r.fragen || [])]) {
+      if (GESTAENDNIS.test(x || "")) fehler.push(`Runde ${i + 1}: ein Vorlese-Satz klingt wie ein Geständnis ("${String(x).slice(0, 50)}")`);
+      if (/\bF[1-9]\b/.test(x || "")) fehler.push(`Runde ${i + 1}: Kürzel statt Name`);
+    }
+    const sollTaeterSeite = g.taeter === figur.id && r.nr === 3;
+    if (sollTaeterSeite && (!r.du_bist_es || r.du_bist_es.length < 60)) fehler.push("Runde 3: der Text du_bist_es fehlt oder ist zu kurz");
+    if (!sollTaeterSeite && r.du_bist_es) fehler.push(`Runde ${i + 1}: du_bist_es muss leer sein`);
+  });
   return fehler;
 }
 
@@ -141,7 +192,7 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}) {
   let g, fehler = [];
   for (let versuch = 1; versuch <= 3; versuch++) {
     try {
-      g = leseJson(await callModel(promptGerippe(eingabe), "gerippe"));
+        g = leseJson(await callModel(promptGerippe(eingabe) + (fehler.length ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${fehler.join("; ")}` : ""), "gerippe"));
       fehler = pruefeGerippe(g, eingabe);
     } catch (e) { fehler = ["Antwort nicht lesbar: " + e.message.slice(0, 80)]; }
     log(`Gerippe Versuch ${versuch}: ${fehler.length ? fehler.join("; ") : "in Ordnung"}`);
@@ -151,17 +202,18 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}) {
 
   const hefte = {};
   for (const f of g.figuren) {
-    // Ein Heft, das sich nicht lesen lässt oder dem Seiten fehlen, wird bis zu dreimal neu angefragt
+    // Ein Heft, das sich nicht lesen lässt oder die Prüfung nicht besteht, wird bis zu dreimal neu angefragt
+    let hinweis = "";
     for (let versuch = 1; ; versuch++) {
+      let h, mangel;
       try {
-        const h = leseJson(await callModel(promptHeft(g, f, eingabe), "heft " + f.id));
-        if (!Array.isArray(h.runden) || h.runden.length !== 3 || h.runden.some((r, i) => r.nr !== i + 1 || !Array.isArray(r.saetze) || r.saetze.length < 2)) throw new Error("Seiten unvollständig");
-        hefte[f.id] = h;
-        break;
-      } catch (e) {
-        log(`Heft ${f.id} Versuch ${versuch} unbrauchbar: ${e.message.slice(0, 80)}`);
-        if (versuch >= 3) throw new Error(`Heft ${f.id} nicht brauchbar`);
-      }
+        h = leseJson(await callModel(promptHeft(g, f, eingabe, hinweis), "heft " + f.id));
+        mangel = pruefeHeft(g, f, h);
+      } catch (e) { mangel = ["Antwort nicht lesbar: " + e.message.slice(0, 60)]; }
+      if (!mangel.length) { hefte[f.id] = h; break; }
+      log(`Heft ${f.id} Versuch ${versuch}: ${mangel.join("; ")}`);
+      hinweis = mangel.join("; ");
+      if (versuch >= 3) throw new Error(`Heft ${f.id} nicht brauchbar: ${hinweis}`);
     }
     log(`Heft ${f.id} (${f.name}) geschrieben`);
   }

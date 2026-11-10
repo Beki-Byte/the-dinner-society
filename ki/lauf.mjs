@@ -54,7 +54,7 @@ async function callModel(prompt, was) {
   let antwort;
   for (let versuch = 1; ; versuch++) {
     try {
-      antwort = await stream(`/accounts/${konto}/ai/run/${modell}`, { messages: [{ role: "user", content: prompt }], max_tokens: 9000, temperature: 0.8, reasoning_effort: "low" });
+      antwort = await stream(`/accounts/${konto}/ai/run/${modell}`, { messages: [{ role: "user", content: prompt }], max_tokens: 12000, temperature: 0.8, reasoning_effort: was === "gerippe" ? (process.env.DENKEN || "medium") : "low" });
       break;
     } catch (e) { if (versuch >= 3) throw e; }
   }
@@ -80,7 +80,7 @@ const eingabe = {
 console.log("Modell:", modell);
 const fall = await erzeugeFall(eingabe, callModel, (m) => console.log(m));
 await mkdir(ziel, { recursive: true });
-const name = modell.split("/").pop();
+const name = modell.split("/").pop() + (process.env.LAUF ? "-" + process.env.LAUF : "");
 await writeFile(`${ziel}/fall-${name}.json`, JSON.stringify({ modell, eingabe, verbrauch, ...fall }, null, 2));
 await writeFile(`${ziel}/fall-${name}.html`, baueHtml({ modell, verbrauch, ...fall }));
 console.log("Verbrauch:", JSON.stringify(verbrauch));
