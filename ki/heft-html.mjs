@@ -13,7 +13,7 @@ export function baueHtml({ modell, verbrauch, gerippe: g, hefte, dialog, spoiler
         <p><b>Bezug zum Opfer:</b> ${esc(f.bezug)}</p>
         <p><b>Kostüm einfach:</b> ${esc(f.kostuem?.einfach)}<br><b>Kostüm aufwändig:</b> ${esc(f.kostuem?.aufwendig)}</p></section>
       ${h.runden.map((r) => `<section class="seite"><h4>Seite Runde ${r.nr}</h4>
-        ${r.du_bist_es ? `<p class="geheim">${esc(r.du_bist_es)}</p>` : ""}
+        ${r.du_bist_es ? `<div class="geheim"><strong>${esc(r.du_bist_es.match(/^Du bist (der Mörder|die Mörderin)\./)?.[0] || "Du bist der Mörder.")}</strong><p>${esc(r.du_bist_es.replace(/^Du bist (der Mörder|die Mörderin)\.\s*/, ""))}</p></div>` : ""}
         ${p(r.wissen)}
         <p><b>Das Skript dieser Runde</b> (deine Zeilen sind markiert):</p>
         <div class="dialog skript">${dialog[r.nr - 1].zeilen.map((z) => `<p${z.figur === f.id ? ' class="ich"' : ""}><b>${z.figur === f.id ? "DU" : esc(z.name)}:</b> ${esc(z.text)}</p>${z.beweis ? beweisHtml(z.beweis) : ""}`).join("")}</div>
@@ -40,7 +40,7 @@ details{background:#fff8ee;border:1px solid var(--champagne);border-radius:6px;m
 summary{cursor:pointer;font-family:"Playfair Display",serif;color:var(--oxblood)}
 summary small{color:var(--wine);font-family:"Cormorant Garamond",serif;font-size:.9em}
 .seite{border-top:1px dashed var(--champagne);margin-top:10px}
-.geheim{background:var(--oxblood);color:var(--ivory);padding:10px 14px;border-radius:4px}
+.geheim{background:var(--oxblood);color:var(--ivory);padding:10px 14px;border-radius:4px}.geheim strong{font-family:"Playfair Display",serif;font-size:1.3em;letter-spacing:.02em}.geheim p{margin:.4em 0 0}
 .beweis{border-left:3px solid var(--gold);padding:2px 12px;margin:10px 0;background:#fff8ee}
 .hinweis{font-style:italic}.dialog p{margin:6px 0}.skript{font-size:.92em}.skript .ich{background:var(--champagne);padding:4px 8px;border-radius:4px}
 .loesung{background:var(--espresso);color:var(--ivory)}.loesung summary,.loesung h4{color:var(--champagne)}

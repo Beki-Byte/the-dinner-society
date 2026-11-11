@@ -5,7 +5,8 @@
 
 const REGELN = `Du schreibst ein Krimi-Dinner für einen privaten Abend unter Freunden.
 Schreibe natürlich und konkret, wie ein guter Krimi-Autor. Keine Floskeln, keine Dreier-Slogans,
-keine Emojis. Antworte ausschließlich mit gültigem JSON, ohne Text davor oder danach.`;
+keine Emojis. Schreibe fehlerfreies Deutsch: richtige Grammatik und Artikel, keine Wortdoppelungen
+(nicht "vertraute Vertraute"), keine wörtlich aus dem Englischen übersetzten Wendungen. Antworte ausschließlich mit gültigem JSON, ohne Text davor oder danach.`;
 
 /* ---------- Schritt 1: das geheime Gerippe ---------- */
 export function promptGerippe(eingabe) {
@@ -27,6 +28,8 @@ REGELN FÜR DEN FALL:
 - Lege zuerst fest, wer das Opfer ist und warum es im Mittelpunkt steht (z. B. das Geburtstagskind, dem das Gut gehört).
   Jeder "bezug" beschreibt die Beziehung der Figur zu genau diesem Opfer. Prüfe, dass Verwandtschaft, Besitz
   und Testament zusammenpassen: Nur wer etwas besitzt, kann es vererben.
+- Verwandtschaft muss überall gleich sein: Wenn "opfer.wer" Verwandte nennt, dann mit genau demselben Verhältnis
+  wie im "bezug" der Figur (nicht einmal Mutter und einmal Tante). Nenne dort nur Personen, die am Tisch sitzen.
 - Jede Figur bekommt einen vollen Namen, der zu Ort und Zeit passt, und ein eigenes Motiv. Keine zwei Motive gleichen sich.
 - Jede Figur war zur Tatzeit an einem anderen Ort und hat dafür eine Erklärung, die sich nicht sofort beweisen lässt.
   Höchstens zwei Figuren waren in der Nähe des Tatorts.
@@ -123,7 +126,8 @@ ${istTaeter
     ? `DIESE FIGUR IST DER TÄTER. Tat: ${g.tat.hergang} Motiv: ${g.motiv}
 Auf den Seiten von Runde 1 und 2 erfährt die Person das noch nicht: Schreibe sie so, dass sie ehrlich klingen,
 aber im Rückblick zur Tat passen.
-Auf der Seite von Runde 3 steht in "du_bist_es" ein Text in Du-Form (4 bis 6 Sätze): Du warst es, so ist es passiert,
+Auf der Seite von Runde 3 steht in "du_bist_es" ein Text in Du-Form (4 bis 6 Sätze). Er beginnt wörtlich mit dem Satz
+"Du bist der Mörder." (bei einer Frau: "Du bist die Mörderin."). Danach: so ist es passiert, Schritt für Schritt wie im Tathergang,
 und dein Ziel ist jetzt, nicht entdeckt zu werden. In "verschweigen" steht, was du auf keinen Fall sagen darfst.
 Die "fragen" stellt die Figur laut am Tisch: Sie gesteht darin nichts und lenkt den Verdacht auf andere.`
     : `Diese Figur ist unschuldig, weiß das aber selbst nicht sicher. Setze "du_bist_es" auf "".`}
@@ -221,6 +225,7 @@ export function pruefeHeft(g, figur, h) {
     }
     const sollTaeterSeite = g.taeter === figur.id && r.nr === 3;
     if (sollTaeterSeite && (!r.du_bist_es || r.du_bist_es.length < 60)) fehler.push("Runde 3: der Text du_bist_es fehlt oder ist zu kurz");
+    if (sollTaeterSeite && r.du_bist_es && !/^Du bist (der Mörder|die Mörderin)\./.test(r.du_bist_es.trim())) fehler.push('Runde 3: du_bist_es muss mit "Du bist der Mörder." oder "Du bist die Mörderin." beginnen');
     if (!sollTaeterSeite && r.du_bist_es) fehler.push(`Runde ${i + 1}: du_bist_es muss leer sein`);
   });
   return fehler;
