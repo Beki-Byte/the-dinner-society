@@ -187,10 +187,19 @@ export function pruefeGerippe(g, eingabe) {
 // Ein Geständnis in einer gesprochenen Zeile wäre ein Spoiler für den ganzen Tisch.
 const GESTAENDNIS = /\bich\b[^.!?]*\b(get[öo]tet|ermordet|umgebracht|erschlagen|erstickt|erstochen|erw[üu]rgt|vergiftet)\b|\bich bin (der|die) (t[äa]ter|m[öo]rder)(in)?\b|\bmein(e|en|em)? (mord|tat)\b|\bich war es\b/i;
 const KUERZEL = /\b[FB][1-9]\b/;
+// Prüft Satz für Satz; "Ich habe ihn nicht getötet" ist kein Geständnis.
+function gesteht(text) {
+  return String(text || "").split(/(?<=[.!?])\s+/).some((satz) => GESTAENDNIS.test(satz) && !/\b(nicht|nie|niemals|kein|keine|keinen|weder)\b/i.test(satz) && !satz.trim().endsWith("?"));
+}
+// Ersetzt Kürzel, die der KI in den Text gerutscht sind, durch die richtigen Namen
+function ohneKuerzel(g, text) {
+  return String(text || "").replace(/\b([FB][1-9])\b/g, (k) => g.figuren.find((f) => f.id === k)?.name || g.beweise.find((b) => b.id === k)?.name || k);
+}
 
 export function pruefeDrehbuch(g, d) {
   const fehler = [];
   if (!Array.isArray(d.runden) || d.runden.length !== 3) return ["Es müssen genau 3 Runden sein"];
+  for (const r of d.runden) for (const z of r.zeilen || []) z.text = ohneKuerzel(g, z.text);
   const ids = g.figuren.map((f) => f.id);
   d.runden.forEach((r, i) => {
     const nr = i + 1, zeilen = Array.isArray(r.zeilen) ? r.zeilen : [];
@@ -199,7 +208,7 @@ export function pruefeDrehbuch(g, d) {
     for (const id of ids) if (zeilen.filter((z) => z.figur === id).length < 2) fehler.push(`Runde ${nr}: ${id} spricht weniger als 2 Mal`);
     for (const z of zeilen) {
       if (!ids.includes(z.figur) || !z.text) fehler.push(`Runde ${nr}: Zeile ohne Figur oder Text`);
-      if (GESTAENDNIS.test(z.text || "")) fehler.push(`Runde ${nr}: eine Zeile klingt wie ein Geständnis ("${String(z.text).slice(0, 50)}")`);
+      if (gesteht(z.text)) fehler.push(`Runde ${nr}: eine Zeile klingt wie ein Geständnis ("${String(z.text).slice(0, 50)}")`);
       if (KUERZEL.test(z.text || "")) fehler.push(`Runde ${nr}: Kürzel statt Name im Text`);
     }
     for (const b of g.beweise.filter((b) => b.runde === nr)) {
@@ -219,8 +228,9 @@ export function pruefeHeft(g, figur, h) {
     if (r.nr !== i + 1) fehler.push(`Runde ${i + 1}: falsche Nummer`);
     if (!r.wissen || !r.zugeben || !r.verschweigen) fehler.push(`Runde ${i + 1}: wissen, zugeben oder verschweigen ist leer`);
     if (!Array.isArray(r.fragen) || r.fragen.length < 1) fehler.push(`Runde ${i + 1}: Fragen fehlen`);
-    for (const x of r.fragen || []) {
-      if (GESTAENDNIS.test(x || "")) fehler.push(`Runde ${i + 1}: eine Frage klingt wie ein Geständnis`);
+    r.fragen = (r.fragen || []).map((x) => ohneKuerzel(g, x));
+    for (const x of r.fragen) {
+      if (gesteht(x)) fehler.push(`Runde ${i + 1}: eine Frage klingt wie ein Geständnis`);
       if (KUERZEL.test(x || "")) fehler.push(`Runde ${i + 1}: Kürzel statt Name`);
     }
     const sollTaeterSeite = g.taeter === figur.id && r.nr === 3;
@@ -241,7 +251,7 @@ export function pruefeSpoiler(g, hefte, drehbuch) {
     if (t && verdacht.test(t) && t.includes(taeter.name)) fehler.push("Öffentlicher Text nennt den Täter: " + t.slice(0, 60));
   }
   for (const r of drehbuch.runden) for (const z of r.zeilen) {
-    if (GESTAENDNIS.test(z.text)) fehler.push(`Gespräch Runde ${r.nr}: Geständnis`);
+    if (gesteht(z.text)) fehler.push(`Gespräch Runde ${r.nr}: Geständnis`);
   }
   for (const [id, h] of Object.entries(hefte)) {
     for (const r of h.runden) {
@@ -264,7 +274,14 @@ export function baueDialog(g, drehbuch) {
 
 /* ---------- Ablauf ---------- */
 // Fragt die KI, prüft die Antwort und fragt bei Fehlern mit Hinweis bis zu dreimal neu.
-async function mitPruefung(was, baue, pruefe, callModel, log) {
+async function mitPruefung(was, baue, pruefe, callModel, log, speicher) {
+  const alt = await speicher?.lade(was);
+  if (alt) { log(`${was}: aus dem Zwischenspeicher`); return alt; }
+  const fertig = await ohneSpeicher(was, baue, pruefe, callModel, log);
+  await speicher?.merke(was, fertig);
+  return fertig;
+}
+async function ohneSpeicher(was, baue, pruefe, callModel, log) {
   let hinweis = "";
   for (let versuch = 1; ; versuch++) {
     let ergebnis, mangel;
@@ -279,14 +296,14 @@ async function mitPruefung(was, baue, pruefe, callModel, log) {
   }
 }
 
-export async function erzeugeFall(eingabe, callModel, log = () => {}) {
+export async function erzeugeFall(eingabe, callModel, log = () => {}, speicher = null) {
   const g = await mitPruefung("gerippe",
     (h) => promptGerippe(eingabe) + (h ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${h}` : ""),
-    (x) => pruefeGerippe(x, eingabe), callModel, log);
-  const drehbuch = await mitPruefung("drehbuch", (h) => promptDrehbuch(g, eingabe, h), (x) => pruefeDrehbuch(g, x), callModel, log);
+    (x) => pruefeGerippe(x, eingabe), callModel, log, speicher);
+  const drehbuch = await mitPruefung("drehbuch", (h) => promptDrehbuch(g, eingabe, h), (x) => pruefeDrehbuch(g, x), callModel, log, speicher);
   const hefte = {};
   for (const f of g.figuren) {
-    hefte[f.id] = await mitPruefung("heft " + f.id, (h) => promptHeft(g, f, eingabe, drehbuch, h), (x) => pruefeHeft(g, f, x), callModel, log);
+    hefte[f.id] = await mitPruefung("heft " + f.id, (h) => promptHeft(g, f, eingabe, drehbuch, h), (x) => pruefeHeft(g, f, x), callModel, log, speicher);
   }
   const spoiler = pruefeSpoiler(g, hefte, drehbuch);
   log(spoiler.length ? "Spoiler-Prüfung: " + spoiler.join("; ") : "Spoiler-Prüfung: nichts gefunden");

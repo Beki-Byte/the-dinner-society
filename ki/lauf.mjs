@@ -2,7 +2,7 @@
 // Aufruf: node ki/lauf.mjs [modell] [ausgabeordner]
 // Zugang: entweder Network-Secret für api.cloudflare.com (Header Authorization)
 // oder Umgebungsvariable CLOUDFLARE_API_TOKEN. Konto-ID: CLOUDFLARE_ACCOUNT_ID oder automatisch.
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, readFile, mkdir } from "node:fs/promises";
 import { erzeugeFall } from "./pipeline.mjs";
 import { baueHtml } from "./heft-html.mjs";
 
@@ -78,9 +78,13 @@ const eingabe = {
 };
 
 console.log("Modell:", modell);
-const fall = await erzeugeFall(eingabe, callModel, (m) => console.log(m));
 await mkdir(ziel, { recursive: true });
 const name = modell.split("/").pop() + (process.env.LAUF ? "-" + process.env.LAUF : "");
+// Fertige Teilschritte landen in einer Datei. Bricht ein Lauf ab, macht der nächste dort weiter.
+const merkDatei = `${ziel}/teile-${name}.json`;
+const teile = await readFile(merkDatei, "utf8").then(JSON.parse).catch(() => ({}));
+const speicher = { lade: (was) => teile[was], merke: async (was, wert) => { teile[was] = wert; await writeFile(merkDatei, JSON.stringify(teile)); } };
+const fall = await erzeugeFall(eingabe, callModel, (m) => console.log(m), speicher);
 await writeFile(`${ziel}/fall-${name}.json`, JSON.stringify({ modell, eingabe, verbrauch, ...fall }, null, 2));
 await writeFile(`${ziel}/fall-${name}.html`, baueHtml({ modell, verbrauch, ...fall }));
 console.log("Verbrauch:", JSON.stringify(verbrauch));
