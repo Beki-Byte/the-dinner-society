@@ -54,7 +54,7 @@ async function callModel(prompt, was) {
   let antwort;
   for (let versuch = 1; ; versuch++) {
     try {
-      antwort = await stream(`/accounts/${konto}/ai/run/${modell}`, { messages: [{ role: "user", content: prompt }], max_tokens: 14000, temperature: 0.8, reasoning_effort: was === "gerippe" || was === "drehbuch" ? (process.env.DENKEN || "medium") : "low" });
+      antwort = await stream(`/accounts/${konto}/ai/run/${modell}`, { messages: [{ role: "user", content: prompt }], max_tokens: 14000, temperature: 0.8, reasoning_effort: ["gerippe", "drehbuch", "lektorat"].includes(was) ? (process.env.DENKEN || "medium") : "low" });
       break;
     } catch (e) { if (versuch >= 3) throw e; }
   }

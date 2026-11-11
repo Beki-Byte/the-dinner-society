@@ -1,5 +1,5 @@
 // The Dinner Society – das "Gehirn"
-// Baut einen Fall in kleinen Schritten: Gerippe -> Drehbuch (Tischgespräch) -> Rollenhefte -> Prüfen.
+// Baut einen Fall in kleinen Schritten: Gerippe -> Drehbuch (Tischgespräch) -> Lektorat -> Rollenhefte -> Prüfen.
 // Die KI wird über callModel(prompt) hereingereicht. So läuft derselbe Code im KI-Test
 // und später in der Cloudflare Pages Function.
 
@@ -102,6 +102,39 @@ SO SOLL DAS GESPRÄCH KLINGEN:
 
 FORMAT (JSON):
 {"runden":[{"nr":1,"zeilen":[{"figur":"F1","text":"","beweis":""}]},{"nr":2,"zeilen":[]},{"nr":3,"zeilen":[]}]}`;
+}
+
+/* ---------- Schritt 2b: Lektorat ---------- */
+// Die KI liest ihr eigenes Tischgespräch gegen und bessert es aus. Niemand muss dafür den Fall lesen.
+export function promptLektorat(g, eingabe, drehbuch, hinweis = "") {
+  const name = (id) => g.figuren.find((f) => f.id === id)?.name || id;
+  return `${REGELN}
+
+AUFGABE: Du bist Lektor. Unten steht das Tischgespräch eines Krimi-Dinners als JSON. Gib dasselbe JSON verbessert zurück:
+gleiche Runden, gleiche Reihenfolge der Sprecher, gleiche Felder "figur" und "beweis". Ändere nur die Texte.
+Sprache: ${eingabe.sprache}.
+
+DIE TATSACHEN, an die sich jede Zeile halten muss:
+Opfer: ${g.opfer.name}, ${g.opfer.wer}.
+${g.figuren.map((f) => `${f.id} ${f.name}, ${f.beruf}. Bezug zum Opfer: ${f.bezug}. War zur Tatzeit: ${f.gelegenheit}`).join("\n")}
+${g.beweise.map((b) => `${b.id} (Runde ${b.runde}): "${b.name}", gebracht von ${name(b.gebracht_von)}, gefunden: ${b.fundort}. Belastet: ${(b.zeigt_auf || []).map(name).join(", ")}`).join("\n")}
+Nur für dich: Täter ist ${name(g.taeter)}.
+${hinweis ? `\nDein letzter Versuch hatte Fehler, vermeide sie diesmal: ${hinweis}\n` : ""}
+PRÜFE UND BESSERE AUS:
+1. Verwandtschaft und Anrede: Niemand nennt jemanden Mutter, Vater, Onkel oder Tante, wenn es laut Tatsachen nicht stimmt.
+2. Wer ein Beweisstück bringt, sagt, wo er es gefunden hat, genau wie in den Tatsachen. Niemand "findet" ein Stück,
+   das ein anderer gebracht hat, und niemand erwähnt ein Beweisstück, bevor es auf dem Tisch liegt.
+3. Der Täter verrät sich nicht. Sätze wie "Ich musste es tun" oder "Ihr versteht den Druck nicht" werden zu einer
+   Verteidigung oder einem Gegenvorwurf.
+4. Am Ende von Runde 3 steht es NICHT fest. Mindestens drei Figuren werden von jemandem verdächtigt, und die Figuren sind sich
+   nicht einig. Niemand sagt, die Beweislage sei eindeutig.
+5. In Runde 1 stellt sich jede Figur in ihrer ersten Zeile mit Namen vor und sagt, was sie mit dem Opfer verband.
+6. Jede Zeile knüpft an die davor an. Streiche Leerlauf wie "Die Stimmung wird immer schwerer" und ersetze ihn durch
+   eine Reaktion auf das Gesagte.
+7. Fehlerfreies, natürliches Deutsch.
+
+DAS TISCHGESPRÄCH:
+${JSON.stringify(drehbuch)}`;
 }
 
 /* ---------- Schritt 3: ein Rollenheft pro Figur ---------- */
@@ -300,7 +333,16 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}, speicher =
   const g = await mitPruefung("gerippe",
     (h) => promptGerippe(eingabe) + (h ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${h}` : ""),
     (x) => pruefeGerippe(x, eingabe), callModel, log, speicher);
-  const drehbuch = await mitPruefung("drehbuch", (h) => promptDrehbuch(g, eingabe, h), (x) => pruefeDrehbuch(g, x), callModel, log, speicher);
+  const rohfassung = await mitPruefung("drehbuch", (h) => promptDrehbuch(g, eingabe, h), (x) => pruefeDrehbuch(g, x), callModel, log, speicher);
+  // Das Lektorat darf Texte ändern, aber nicht, wer spricht und wer welches Beweisstück bringt
+  const gleicherAufbau = (x) => rohfassung.runden.every((r, i) => x.runden?.[i]?.zeilen?.length === r.zeilen.length &&
+    r.zeilen.every((z, j) => x.runden[i].zeilen[j].figur === z.figur && (x.runden[i].zeilen[j].beweis || "") === (z.beweis || "")))
+    ? [] : ["Sprecher, Reihenfolge und Beweis-Felder müssen genau gleich bleiben"];
+  let drehbuch = rohfassung;
+  try {
+    drehbuch = await mitPruefung("lektorat", (h) => promptLektorat(g, eingabe, rohfassung, h),
+      (x) => [...gleicherAufbau(x), ...(gleicherAufbau(x).length ? [] : pruefeDrehbuch(g, x))], callModel, log, speicher);
+  } catch (e) { log("Lektorat verworfen, die Rohfassung bleibt: " + e.message.slice(0, 80)); }
   const hefte = {};
   for (const f of g.figuren) {
     hefte[f.id] = await mitPruefung("heft " + f.id, (h) => promptHeft(g, f, eingabe, drehbuch, h), (x) => pruefeHeft(g, f, x), callModel, log, speicher);

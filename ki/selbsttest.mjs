@@ -11,7 +11,7 @@ const gerippe = { titel: "T", schauplatz: "S", anlass: "A", einleitung: "E", opf
 const drehbuch = { runden: [1, 2, 3].map((nr) => ({ nr, zeilen: Array.from({ length: 12 }, (_, i) => ({ figur: "F" + (i % 3 + 1), text: `Zeile ${i + 1} in Runde ${nr}`, beweis: i === 2 ? "B" + nr : "" })) })) };
 const heft = (taeter) => ({ innenseite: "i", runden: [1, 2, 3].map((nr) => ({ nr, wissen: "w", fragen: ["f"],
   zugeben: "z", verschweigen: "v", ...(nr === 3 ? { du_bist_es: taeter ? "Du bist der Mörder. " + "So ist es passiert und niemand darf es merken. ".repeat(2) : "" } : {}) })) });
-const fall = await erzeugeFall(eingabe, async (p, was) => JSON.stringify(was === "gerippe" ? gerippe : was === "drehbuch" ? drehbuch : heft(was === "heft F2")), console.log);
+const fall = await erzeugeFall(eingabe, async (p, was) => JSON.stringify(was === "gerippe" ? gerippe : was === "drehbuch" || was === "lektorat" ? drehbuch : heft(was === "heft F2")), console.log);
 console.assert(fall.dialog.length === 3 && fall.dialog[0].zeilen.length === 12, "Dialog falsch");
 console.assert(fall.dialog[0].zeilen[2].beweis?.id === "B1", "Beweis hängt nicht an der Zeile");
 console.assert(fall.spoiler.length === 0, "Spoiler-Prüfung schlägt falsch an");
