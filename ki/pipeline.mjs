@@ -204,6 +204,7 @@ export function pruefeGerippe(g, eingabe) {
     if (!ids.includes(b.gebracht_von)) fehler.push(`${b.id}: gebracht_von muss eine Figur sein`);
     else if ((b.zeigt_auf || []).includes(b.gebracht_von)) fehler.push(`${b.id}: niemand bringt ein Beweisstück gegen sich selbst`);
     if (!b.fundort) fehler.push(`${b.id}: Fundort fehlt`);
+    if (b.runde < 3 && (b.zeigt_auf || []).length < 2) fehler.push(`${b.id}: ein Beweis aus Runde 1 oder 2 muss mindestens 2 Figuren belasten`);
   }
   const taeter = (g.figuren || []).find((f) => f.id === g.taeter);
   const offen = [g.titel, g.einleitung, ...(g.beweise || []).map((b) => b.name + " " + b.text)];
@@ -220,6 +221,7 @@ export function pruefeGerippe(g, eingabe) {
 // Ein Geständnis in einer gesprochenen Zeile wäre ein Spoiler für den ganzen Tisch.
 const GESTAENDNIS = /\bich\b[^.!?]*\b(get[öo]tet|ermordet|umgebracht|erschlagen|erstickt|erstochen|erw[üu]rgt|vergiftet)\b|\bich bin (der|die) (t[äa]ter|m[öo]rder)(in)?\b|\bmein(e|en|em)? (mord|tat)\b|\bich war es\b/i;
 const KUERZEL = /\b[FB][1-9]\b/;
+const VERRAET_SICH = /unter welchem druck|ich musste (es|das)\b|ich hatte keine (andere )?wahl|ihr versteht (nichts|nicht)|vor dem ruin bewahren/i;
 // Prüft Satz für Satz; "Ich habe ihn nicht getötet" ist kein Geständnis.
 function gesteht(text) {
   return String(text || "").split(/(?<=[.!?])\s+/).some((satz) => GESTAENDNIS.test(satz) && !/\b(nicht|nie|niemals|kein|keine|keinen|weder)\b/i.test(satz) && !satz.trim().endsWith("?"));
@@ -243,6 +245,10 @@ export function pruefeDrehbuch(g, d) {
       if (!ids.includes(z.figur) || !z.text) fehler.push(`Runde ${nr}: Zeile ohne Figur oder Text`);
       if (gesteht(z.text)) fehler.push(`Runde ${nr}: eine Zeile klingt wie ein Geständnis ("${String(z.text).slice(0, 50)}")`);
       if (KUERZEL.test(z.text || "")) fehler.push(`Runde ${nr}: Kürzel statt Name im Text`);
+      const sprecher = g.figuren.find((f) => f.id === z.figur);
+      const vorname = sprecher?.name.replace(/^(Dr\.|Prof\.|Frau|Herr|Baron|Baronin|Graf|Gräfin)\s+/i, "").split(/\s+/)[0];
+      if (vorname && new RegExp(`(^|[,;] )${vorname}[,!?]`).test(z.text || "")) fehler.push(`Runde ${nr}: ${sprecher.name} spricht sich selbst an ("${String(z.text).slice(0, 50)}")`);
+      if (z.figur === g.taeter && VERRAET_SICH.test(z.text || "")) fehler.push(`Runde ${nr}: der Täter verrät sich fast ("${String(z.text).slice(0, 50)}"), er soll sich verteidigen`);
     }
     for (const b of g.beweise.filter((b) => b.runde === nr)) {
       const treffer = zeilen.filter((z) => z.beweis === b.id);
