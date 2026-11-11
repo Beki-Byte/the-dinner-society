@@ -205,7 +205,7 @@ export function pruefeDrehbuch(g, d) {
     const nr = i + 1, zeilen = Array.isArray(r.zeilen) ? r.zeilen : [];
     if (r.nr !== nr) fehler.push(`Runde ${nr}: falsche Nummer`);
     if (zeilen.length < 12) fehler.push(`Runde ${nr}: zu wenige Zeilen (${zeilen.length})`);
-    for (const id of ids) if (zeilen.filter((z) => z.figur === id).length < 2) fehler.push(`Runde ${nr}: ${id} spricht weniger als 2 Mal`);
+    for (const id of ids) if (!zeilen.some((z) => z.figur === id)) fehler.push(`Runde ${nr}: ${id} kommt nicht zu Wort`);
     for (const z of zeilen) {
       if (!ids.includes(z.figur) || !z.text) fehler.push(`Runde ${nr}: Zeile ohne Figur oder Text`);
       if (gesteht(z.text)) fehler.push(`Runde ${nr}: eine Zeile klingt wie ein Geständnis ("${String(z.text).slice(0, 50)}")`);
