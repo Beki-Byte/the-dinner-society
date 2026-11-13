@@ -1,0 +1,66 @@
+/* ==========================================================
+   THE DINNER SOCIETY · Design-Tokens
+   Layout: dunkle Bühne, die beim Scrollen die Szene wechselt,
+   danach ruhige Editorial-Abschnitte auf Espresso.
+   Alle Farben, Schriften, Schatten und Abstände nur hier ändern.
+   ========================================================== */
+:root {
+  /* Farben (aus dem Moodboard) */
+  --color-oxblood: #4A101D;
+  --color-burgundy: #701F32;
+  --color-wine: #8C3546;
+  --color-champagne: #E9D5B9;
+  --color-ivory: #F5EBDD;
+  --color-espresso: #211715;
+  --color-antique-gold: #B18A55;
+
+  /* Abgeleitete Töne */
+  --color-espresso-deep: #170f0e;
+  --color-ink: #2a1c18;            /* Text auf Papier */
+  --color-ink-soft: #5b4438;
+  --color-gold-soft: rgba(177, 138, 85, 0.45);
+  --color-gold-faint: rgba(177, 138, 85, 0.18);
+  --color-ivory-dim: rgba(245, 235, 221, 0.72);
+
+  /* Rollen */
+  --bg: var(--color-espresso);
+  --fg: var(--color-ivory);
+  --fg-muted: var(--color-champagne);
+  --accent: var(--color-burgundy);
+  --line: var(--color-antique-gold);
+
+  /* Schriften */
+  --font-display: "Playfair Display", "Times New Roman", Georgia, serif;
+  --font-editorial: "Cormorant Garamond", Garamond, Georgia, serif;
+  --font-body: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Pinyon Script", "Snell Roundhand", cursive;
+
+  /* Typo-Skala */
+  --step--1: clamp(0.78rem, 0.75rem + 0.15vw, 0.86rem);
+  --step-0: clamp(0.95rem, 0.9rem + 0.25vw, 1.06rem);
+  --step-1: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
+  --step-2: clamp(1.6rem, 1.3rem + 1.4vw, 2.4rem);
+  --step-3: clamp(2.2rem, 1.6rem + 3vw, 4rem);
+  --step-4: clamp(2.8rem, 1.8rem + 5.5vw, 6.6rem);
+
+  /* Abstände */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --space-6: 7rem;
+
+  /* Formen */
+  --radius: 6px;
+  --border-gold: 1px solid var(--color-gold-soft);
+  --shadow-soft: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  --shadow-card: 0 30px 60px -30px rgba(0, 0, 0, 0.85), 0 2px 0 rgba(255, 255, 255, 0.02) inset;
+  --glow-gold: 0 0 0 1px rgba(177, 138, 85, 0.6), 0 8px 30px -8px rgba(177, 138, 85, 0.35);
+
+  /* Bewegung */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 450ms;
+
+  color-scheme: dark;
+}

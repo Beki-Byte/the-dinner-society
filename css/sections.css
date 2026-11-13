@@ -1,0 +1,224 @@
+/* ==========================================================
+   Abschnitte unter der Bühne
+   ========================================================== */
+.section {
+  position: relative;
+  padding-block: var(--space-6);
+  background: var(--bg);
+  overflow-x: clip;
+}
+.section > .wrap { position: relative; z-index: 1; }
+.section--velvet {
+  background:
+    radial-gradient(80% 60% at 80% 0%, rgba(112, 31, 50, 0.3), transparent 65%),
+    linear-gradient(180deg, rgba(23, 15, 14, 0.8), rgba(23, 15, 14, 0.88)),
+    url("../assets/img/velvet.webp") center / cover,
+    var(--color-espresso-deep);
+}
+.section--roses .roses {
+  position: absolute;
+  right: -8%; bottom: -6%;
+  width: min(560px, 70vw);
+  max-width: none;
+  opacity: 0.6;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+}
+.section__head {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  margin-bottom: var(--space-5);
+}
+.section__head h2 { font-size: var(--step-3); }
+.section__head .editorial { max-width: 44ch; }
+
+/* Einblenden beim Erscheinen; ohne JS ist alles sichtbar */
+.reveal { transition: opacity 900ms var(--ease), transform 900ms var(--ease); }
+.js .reveal:not(.is-in) { opacity: 0.001; transform: translateY(24px); }
+
+/* ---------- So funktioniert es ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.step { display: grid; gap: 14px; align-content: start; }
+.step__num {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--color-antique-gold);
+}
+.step h3 { font-size: var(--step-1); color: var(--color-ivory); }
+.step p { color: var(--color-ivory-dim); font-size: 0.95rem; }
+
+@media (max-width: 860px) {
+  .steps { grid-template-columns: 1fr; }
+}
+
+/* ---------- Ein Blick in die Fallakte ---------- */
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.preview__copy { display: grid; gap: 20px; }
+.preview__copy h2 { font-size: var(--step-3); }
+.preview__copy p { color: var(--color-ivory-dim); max-width: 46ch; }
+
+.rolecard-stack {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+}
+.letters {
+  position: absolute;
+  width: 115%;
+  max-width: none;
+  right: -18%; top: -14%;
+  transform: rotate(9deg);
+  opacity: 0.5;
+  filter: brightness(0.75) sepia(0.2);
+  pointer-events: none;
+}
+.rolecard {
+  position: relative;
+  padding: 34px 32px 30px;
+  transform: rotate(-1.6deg);
+  max-width: 460px;
+}
+.rolecard__top {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  border-bottom: 1px solid rgba(112, 31, 50, 0.35);
+  padding-bottom: 12px; margin-bottom: 16px;
+}
+.rolecard__label { font-size: 0.62rem; letter-spacing: 0.34em; text-transform: uppercase; color: var(--color-burgundy); }
+.rolecard__stamp {
+  font-family: var(--font-body); font-weight: 600;
+  font-size: 0.6rem; letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--color-burgundy);
+  border: 1.5px solid var(--color-burgundy);
+  padding: 4px 8px; border-radius: 3px;
+  transform: rotate(4deg);
+  opacity: 0.8;
+}
+.rolecard h3 { font-size: 1.9rem; color: var(--color-ink); }
+.rolecard__role { font-family: var(--font-editorial); font-style: italic; font-size: 1.1rem; color: var(--color-ink-soft); margin-bottom: 18px; }
+.rolecard dl { display: grid; gap: 12px; margin: 0; }
+.rolecard dt { font-size: 0.62rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--color-burgundy); }
+.rolecard dd { margin: 2px 0 0; font-size: 0.92rem; line-height: 1.55; color: var(--color-ink); }
+.rolecard__line {
+  margin-top: 20px; padding-top: 14px;
+  border-top: 1px dashed rgba(112, 31, 50, 0.35);
+  font-family: var(--font-editorial); font-style: italic; font-size: 1.12rem; color: var(--color-ink);
+}
+.rolecard__line span { display: block; font-family: var(--font-body); font-style: normal; font-size: 0.62rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--color-burgundy); margin-bottom: 4px; }
+.rolecard__print {
+  position: absolute; right: 22px; bottom: 18px;
+  width: 54px; opacity: 0.18; color: var(--color-burgundy);
+}
+
+@media (max-width: 860px) {
+  .preview { grid-template-columns: 1fr; }
+  .rolecard { padding: 26px 22px 24px; }
+}
+
+/* ---------- Formular-Vorschau ---------- */
+.formcard { max-width: 760px; margin-inline: auto; display: grid; gap: 26px; }
+.formcard__steps {
+  display: flex; justify-content: center; gap: 0;
+  font-family: var(--font-display);
+  color: var(--color-champagne);
+}
+.formcard__steps li {
+  list-style: none;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.95rem;
+}
+.formcard__steps li + li::before {
+  content: ""; width: 44px; height: 1px; margin-inline: 12px;
+  background: var(--color-gold-soft);
+}
+.formcard__steps b {
+  display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--color-gold-soft);
+  font-weight: 500; font-size: 0.85rem;
+}
+.formcard__steps li[aria-current="step"] b { background: var(--color-burgundy); border-color: var(--color-antique-gold); color: var(--color-ivory); }
+.formcard__steps li:not([aria-current]) span { opacity: 0.55; }
+.formgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.formgrid .full { grid-column: 1 / -1; }
+.formcard__foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.formcard__note { font-size: 0.82rem; color: var(--color-ivory-dim); font-style: italic; font-family: var(--font-editorial); font-size: 1rem; }
+
+@media (max-width: 640px) {
+  .formgrid { grid-template-columns: 1fr; }
+  .formcard__steps li span { display: none; }
+  .formcard__steps li + li::before { width: 28px; }
+}
+
+/* ---------- Fragen ---------- */
+.faq { max-width: 780px; margin-inline: auto; border-top: 1px solid var(--color-gold-faint); }
+.faq details { border-bottom: 1px solid var(--color-gold-faint); }
+.faq summary {
+  list-style: none;
+  display: flex; justify-content: space-between; align-items: center; gap: 20px;
+  padding: 24px 4px;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  color: var(--color-ivory);
+  cursor: pointer;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "";
+  flex: none; width: 10px; height: 10px;
+  border-right: 1px solid var(--color-antique-gold);
+  border-bottom: 1px solid var(--color-antique-gold);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform var(--dur) var(--ease);
+}
+.faq details[open] summary::after { transform: rotate(-135deg); }
+.faq details p { padding: 0 4px 26px; color: var(--color-ivory-dim); max-width: 62ch; }
+
+/* ---------- Footer ---------- */
+.footer {
+  padding-block: var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-gold-faint);
+  background: var(--color-espresso-deep);
+}
+.footer__inner { display: grid; justify-items: center; gap: 18px; text-align: center; }
+.footer__mark { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.1em; }
+.footer small { color: rgba(233, 213, 185, 0.55); font-size: 0.76rem; letter-spacing: 0.08em; }
+.footer__credit a {
+  color: var(--color-champagne);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-gold-soft);
+  padding-bottom: 1px;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.footer__credit a:hover { color: var(--color-antique-gold); border-color: var(--color-antique-gold); }
+
+/* Prototyp-Hinweis */
+.proto-badge {
+  position: fixed; z-index: 60;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 10px;
+  border: 1px solid var(--color-gold-faint);
+  border-radius: var(--radius);
+  background: rgba(23, 15, 14, 0.8);
+  font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--color-champagne);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+  html { scroll-behavior: auto; }
+}

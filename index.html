@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Dinner Society</title>
+<meta name="description" content="The Dinner Society erstellt dein komplettes Krimi-Dinner: Rollen, Skripte, Spuren, Kostüme und eine versiegelte Auflösung.">
+<meta name="theme-color" content="#211715">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Montserrat:wght@400;500;600&family=Pinyon+Script&family=Playfair+Display:wght@400;500;600&display=swap">
+<!--CSS-->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/stage.css">
+<link rel="stylesheet" href="css/sections.css">
+<!--/CSS-->
+</head>
+<body>
+
+<!-- Wiederverwendbare Grafiken -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="fingerprint" viewBox="0 0 60 70">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M14 60 C8 50 7 36 12 26 C17 16 28 10 38 13 C50 17 55 30 53 44"/>
+        <path d="M20 62 C14 52 13 40 17 31 C21 22 31 18 39 21 C47 25 49 36 47 46"/>
+        <path d="M26 64 C21 54 20 43 23 36 C26 29 33 26 38 29 C43 32 43 40 41 50"/>
+        <path d="M32 65 C28 56 27 46 29 40 C31 35 35 34 36 38 C37 44 35 52 37 60"/>
+        <path d="M8 34 C10 22 20 8 34 6 C44 5 52 10 56 18"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="nav__bar">
+    <a class="wordmark" href="#top" aria-label="The Dinner Society, zum Anfang">
+      <img src="assets/img/seal-rose.webp" alt="" width="34" height="36">
+      <span class="wordmark__text">
+        <span class="wordmark__small">THE</span>
+        <span class="wordmark__big">Dinner Society</span>
+      </span>
+    </a>
+    <nav class="nav__links" id="navLinks" aria-label="Hauptnavigation">
+      <a href="#ablauf">So funktioniert es</a>
+      <a href="#fallakte">Die Fallakte</a>
+      <a href="#fragen">Fragen</a>
+      <div class="lang" role="group" aria-label="Sprache">
+        <button type="button" aria-pressed="true">DE</button>
+        <button type="button" aria-pressed="false">EN</button>
+      </div>
+    </nav>
+    <a class="btn btn--small nav__cta" href="#formular">Fall eröffnen</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="navLinks"><span class="nav__burger"></span><span class="sr-only">Menü</span></button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ===================== SCROLL-BÜHNE ===================== -->
+  <section class="stage" id="stage" aria-label="Einladung zur Dinner Society">
+    <div class="stage__sticky">
+      <div class="stage__bg"></div>
+      <div class="stage__bg-red" data-el="red"></div>
+      <div class="stage__glow" data-el="glow"></div>
+      <div class="layer manor" data-el="manor" aria-hidden="true"></div>
+
+      <!-- Szene 1 + 2 -->
+      <div class="layer hero" data-el="hero">
+        <h1 class="hero__title" data-split>
+          <span class="row row--small">The</span>
+          <span class="row">Dinner</span>
+          <span class="row">Society</span>
+        </h1>
+        <div class="ornament" data-el="orn" aria-hidden="true"><span></span></div>
+        <p class="hero__sub" data-el="sub">An exclusive Murder Mystery Experience</p>
+      </div>
+
+      <svg class="layer candle" data-el="candle" viewBox="0 0 120 360" aria-hidden="true">
+        <defs>
+          <radialGradient id="flameOuter" cx="50%" cy="78%" r="70%">
+            <stop offset="0" stop-color="#fff3d1"/>
+            <stop offset="0.35" stop-color="#ffd27a"/>
+            <stop offset="0.75" stop-color="#f08a2c" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#c2410c" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="flameHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#ffcf8a" stop-opacity="0.55"/>
+            <stop offset="0.4" stop-color="#ffb760" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#ffb760" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="waxBody" x1="0" x2="1">
+            <stop offset="0" stop-color="#cbb593"/>
+            <stop offset="0.35" stop-color="#f4e9d6"/>
+            <stop offset="0.6" stop-color="#ecdcc2"/>
+            <stop offset="1" stop-color="#a88f6d"/>
+          </linearGradient>
+          <linearGradient id="waxLight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff4e0" stop-opacity="0.9"/>
+            <stop offset="1" stop-color="#fff4e0" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0" x2="1">
+            <stop offset="0" stop-color="#5a4127"/>
+            <stop offset="0.45" stop-color="#c49a5f"/>
+            <stop offset="0.6" stop-color="#B18A55"/>
+            <stop offset="1" stop-color="#4a3420"/>
+          </linearGradient>
+        </defs>
+        <g class="halo__anim"><circle data-el="halo" cx="60" cy="70" r="58" fill="url(#flameHalo)"/></g>
+        <g data-el="flame" class="flame">
+          <g class="flame__anim">
+            <path d="M60 22 C67 40 73 52 71 66 C69.5 77 64 82 60 82 C56 82 50.5 77 49 66 C47 52 53 40 60 22 Z" fill="url(#flameOuter)"/>
+            <path d="M60 48 C63.5 56 65.5 62 64.5 70 C63.8 75 62 78 60 78 C58 78 56.2 75 55.5 70 C54.5 62 56.5 56 60 48 Z" fill="#fffaf0"/>
+            <ellipse cx="60" cy="79" rx="4.5" ry="3.5" fill="#6b8cff" opacity="0.55"/>
+          </g>
+        </g>
+        <path d="M60 76 Q61 82 60 90" stroke="#1d1310" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <circle data-el="ember" cx="60" cy="77" r="2.2" fill="#ff7a2e" opacity="0"/>
+        <path d="M42 90 H78 V318 H42 Z" fill="url(#waxBody)"/>
+        <path d="M42 90 H78 C78 97 75 99 74 109 C73 118 70 118 70 110 C70 101 66 99 60 101 C55 103 54 126 50.5 126 C47 126 48 104 45 100 C43 97 42 94 42 90 Z" fill="#f6ecdc"/>
+        <g class="waxlight__anim"><path d="M44 90 H76 V140 H44 Z" fill="url(#waxLight)" data-el="waxlight"/></g>
+        <ellipse cx="60" cy="90" rx="18" ry="3" fill="#e9dbc4"/>
+        <path d="M26 318 H94 L87 332 H33 Z" fill="url(#brass)"/>
+        <path d="M53 332 H67 V344 H53 Z" fill="url(#brass)"/>
+        <ellipse cx="60" cy="350" rx="48" ry="9" fill="url(#brass)"/>
+      </svg>
+      <canvas class="layer smoke" data-el="smoke" aria-hidden="true"></canvas>
+
+      <div class="layer scroll-hint" data-el="hint" aria-hidden="true"><i></i>Scrollen</div>
+
+      <!-- Szene 3 + 4 -->
+      <img class="layer petal" data-petal="0" style="left:18%" src="assets/img/petal-1.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="1" style="left:34%" src="assets/img/petal-2.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="2" style="left:61%" src="assets/img/petal-3.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="3" style="left:79%" src="assets/img/petal-4.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="4" style="left:47%" src="assets/img/petal-5.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="5" style="left:8%" src="assets/img/petal-6.webp" alt="" aria-hidden="true">
+      <img class="layer petal" data-petal="6" style="left:90%" src="assets/img/petal-7.webp" alt="" aria-hidden="true">
+
+      <div class="layer envelope-wrap" data-el="env">
+        <div class="envelope"></div>
+        <div class="invite paper" data-el="invite">
+          <span class="invite__eyebrow">Einladung</span>
+          <span class="invite__title">Dinner im Herrenhaus</span>
+          <span class="invite__rule"></span>
+          <span class="invite__text">Samstag, 20 Uhr<br>Dresscode: dunkel und elegant</span>
+        </div>
+        <div class="envelope__pocket"></div>
+        <div class="envelope__flap" data-el="flap"></div>
+        <div class="seal" aria-hidden="true">
+          <img class="seal__half seal__half--l" data-el="sealL" src="assets/img/seal-rose.webp" alt="">
+          <img class="seal__half seal__half--r" data-el="sealR" src="assets/img/seal-rose.webp" alt="">
+        </div>
+      </div>
+
+      <div class="layer note paper" data-el="note">
+        <p>Du bist herzlich eingeladen. Der Mörder leider auch.</p>
+        <small>Bitte sei pünktlich.</small>
+      </div>
+
+      <div class="layer info info--1 paper" data-info="0">
+        <span class="info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9c3 1 6 1 9-1 3 2 6 2 9 1-1 6-4 9-9 10C7 18 4 15 3 9Z"/><path d="M8 12.5c1 .6 2 .6 3 0M13 12.5c1 .6 2 .6 3 0"/></svg></span>
+        <div><h3>Eine Rolle für jeden Gast</h3><p>Mit Geheimnis, Ziel und allem, was man besser nicht verrät.</p></div>
+      </div>
+      <div class="layer info info--2 paper" data-info="1">
+        <span class="info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 12.5h6M9 16h4"/></svg></span>
+        <div><h3>Ein Skript für jede Runde</h3><p>Sätze zum Vorlesen, Fragen an die anderen und die passenden Ausreden.</p></div>
+      </div>
+      <div class="layer info info--3 paper" data-info="2">
+        <span class="info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 6 6"/></svg></span>
+        <div><h3>Spuren, Kostüme, Auflösung</h3><p>Hinweise für drei Runden und eine Lösung, die versiegelt bleibt.</p></div>
+      </div>
+
+      <!-- Szene 5 -->
+      <div class="layer finale" data-el="finale">
+        <div class="finale__inner">
+          <img class="finale__seal" src="assets/img/seal-rose.webp" alt="">
+          <p class="eyebrow">The Dinner Society</p>
+          <h2>Dein Fall wartet.</h2>
+          <p class="editorial">Ein paar Angaben zu deinem Abend, den Rest schreiben wir: Rollen, Skripte, Spuren und eine Auflösung, die bis zum Schluss niemand kennt.</p>
+          <div class="finale__actions">
+            <a class="btn" href="#formular">Fall eröffnen <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn--ghost" href="#ablauf">So funktioniert es</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage__vignette"></div>
+      <div class="progress" aria-hidden="true"><i data-el="bar"></i></div>
+    </div>
+  </section>
+
+  <!-- ===================== SO FUNKTIONIERT ES ===================== -->
+  <section class="section" id="ablauf">
+    <div class="wrap">
+      <div class="section__head reveal">
+        <p class="eyebrow">So funktioniert es</p>
+        <h2>Vom leeren Tisch zum Mordfall</h2>
+        <div class="ornament" aria-hidden="true"><span></span></div>
+      </div>
+      <ol class="steps" style="list-style:none;padding:0;margin:0">
+        <li class="step card reveal">
+          <span class="step__num" aria-hidden="true">I</span>
+          <h3>Den Abend beschreiben</h3>
+          <p>Thema, Stimmung, Spieldauer und wer kommt. Dazu, was auf den Teller darf: vegan, vegetarisch, Allergien.</p>
+        </li>
+        <li class="step card reveal">
+          <span class="step__num" aria-hidden="true">II</span>
+          <h3>Den Fall schreiben lassen</h3>
+          <p>Zuerst entsteht das Gerüst aus Täter, Motiv und Zeitleiste. Danach die Rollen und Spuren, die genau dazu passen.</p>
+        </li>
+        <li class="step card reveal">
+          <span class="step__num" aria-hidden="true">III</span>
+          <h3>Verteilen und spielen</h3>
+          <p>Jeder Gast bekommt einen eigenen Link zu seiner Rolle. Der Erzähler bekommt die Mappe mit allem, auch der Lösung.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===================== FALLAKTE-VORSCHAU ===================== -->
+  <section class="section section--velvet" id="fallakte">
+    <div class="wrap preview">
+      <div class="preview__copy reveal">
+        <p class="eyebrow">Ein Blick in die Fallakte</p>
+        <h2>Jede Rolle mit eigenem Geheimnis</h2>
+        <p>Auf jeder Rollenkarte steht, wer du bist, was du verbirgst und was du heute Abend erreichen willst. Dazu ein Skript für jede Runde und ein Kostümvorschlag, einmal aus dem eigenen Kleiderschrank und einmal für alle, die es ernst meinen.</p>
+        <p>Spielst du als Gastgeber mit, siehst du nur deine eigene Karte. Den Rest kennt allein der Erzähler.</p>
+      </div>
+      <div class="rolecard-stack">
+      <img class="letters" src="assets/img/letters.webp" alt="" aria-hidden="true">
+      <article class="rolecard paper reveal" aria-label="Beispiel einer Rollenkarte">
+        <div class="rolecard__top">
+          <span class="rolecard__label">Rolle 03 · Beispiel</span>
+          <span class="rolecard__stamp">Vertraulich</span>
+        </div>
+        <h3>Lady Margot Ashford</h3>
+        <p class="rolecard__role">Witwe des Hausherrn, seit genau elf Tagen</p>
+        <dl>
+          <div><dt>Dein Geheimnis</dt><dd>Du hast das Testament gelesen, bevor es versiegelt wurde. Dein Name kommt darin nicht vor.</dd></div>
+          <div><dt>Dein Ziel</dt><dd>Finde heraus, wer den zweiten Schlüssel zur Bibliothek hat.</dd></div>
+          <div><dt>Kostüm</dt><dd>Schwarzes Kleid, Perlenkette, Handschuhe. Wer will: ein Schleier.</dd></div>
+        </dl>
+        <p class="rolecard__line"><span>Runde 1 · zum Vorlesen</span>„Mein Mann hatte viele Freunde. Die meisten davon sitzen heute an diesem Tisch.“</p>
+        <svg class="rolecard__print" aria-hidden="true"><use href="#fingerprint"/></svg>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FORMULAR-VORSCHAU ===================== -->
+  <section class="section section--roses" id="formular">
+    <img class="roses" src="assets/img/roses.webp" alt="" aria-hidden="true">
+    <div class="wrap">
+      <div class="section__head reveal">
+        <p class="eyebrow">Fall eröffnen</p>
+        <h2>Erzähl uns von deinem Abend</h2>
+        <p class="editorial">Vorschau des Formulars. Im Prototyp wird noch kein Fall erstellt.</p>
+      </div>
+      <form class="formcard card reveal" id="caseForm" novalidate>
+        <ol class="formcard__steps" style="padding:0;margin:0">
+          <li aria-current="step"><b>I</b><span>Der Abend</span></li>
+          <li><b>II</b><span>Die Gäste</span></li>
+          <li><b>III</b><span>Die Extras</span></li>
+        </ol>
+        <div class="formgrid">
+          <div class="field">
+            <label for="theme">Thema</label>
+            <select class="select" id="theme">
+              <option>Herrenhaus in England</option>
+              <option>Gala in den 1920ern</option>
+              <option>Kreuzfahrt</option>
+              <option>Zauberschule</option>
+              <option>Mafia-Familie</option>
+              <option>Hollywood</option>
+              <option value="custom">Eigenes Thema …</option>
+            </select>
+          </div>
+          <div class="field full" id="themeCustomField" hidden>
+            <label for="themeCustom">Dein eigenes Thema</label>
+            <input class="input" id="themeCustom" type="text" maxlength="120" placeholder="z. B. Hochzeit auf einem Weingut in der Toskana">
+          </div>
+          <div class="field">
+            <label for="lang">Sprache des Spiels</label>
+            <select class="select" id="lang">
+              <option>Deutsch</option>
+              <option>English</option>
+              <option>العربية</option>
+              <option>Italiano</option>
+              <option>Français</option>
+              <option>Türkçe</option>
+              <option>Español</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label id="moodLabel">Stimmung</label>
+            <div class="choices" role="radiogroup" aria-labelledby="moodLabel">
+              <label class="choice"><input type="radio" name="mood" id="moodFunny"><span>Lustig</span></label>
+              <label class="choice"><input type="radio" name="mood" id="moodTense" checked><span>Spannend</span></label>
+              <label class="choice"><input type="radio" name="mood" id="moodDark"><span>Gruselig</span></label>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="wish">Besondere Wünsche</label>
+            <input class="input" id="wish" type="text" placeholder="Bitte mit Geheimgang und einem Hund">
+          </div>
+        </div>
+        <div class="formcard__foot">
+          <span class="formcard__note">Schritt I von III</span>
+          <button class="btn" type="submit">Weiter zu den Gästen <span class="arrow" aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== FRAGEN ===================== -->
+  <section class="section section--velvet" id="fragen">
+    <div class="wrap">
+      <div class="section__head reveal">
+        <p class="eyebrow">Fragen</p>
+        <h2>Bevor du die Einladungen verschickst</h2>
+      </div>
+      <div class="faq reveal">
+        <details>
+          <summary>Kostet das etwas?</summary>
+          <p>Nein. The Dinner Society ist kostenlos. Weil die Zahl der Fälle pro Tag begrenzt ist, kann es passieren, dass wir für heute ausgebucht sind. Dann klappt es am nächsten Tag wieder.</p>
+        </details>
+        <details>
+          <summary>Kann ich als Gastgeber selbst mitspielen?</summary>
+          <p>Ja. Du siehst dann nur deine eigene Rolle, die Einleitung, das Menü und die Einladungen. Alles andere geht an einen Erzähler, der nicht mitspielt. So erfährst du den Täter erst am Ende, wie alle anderen.</p>
+        </details>
+        <details>
+          <summary>Für wie viele Gäste funktioniert das?</summary>
+          <p>Für 4 bis 12 Spieler. Jeder bekommt eine eigene Rolle mit Skript und Kostümvorschlag.</p>
+        </details>
+        <details>
+          <summary>In welchen Sprachen gibt es die Fälle?</summary>
+          <p>Die Seite gibt es auf Deutsch und Englisch. Den Fall selbst kannst du in vielen Sprachen erstellen lassen, zum Beispiel Arabisch, Italienisch, Französisch, Türkisch oder Spanisch.</p>
+        </details>
+        <details>
+          <summary>Was ist mit Allergien und veganen Gästen?</summary>
+          <p>Du gibst für jeden Gast an, was er isst und was nicht. Das Menü schlägt dann für jeden Gang passende Alternativen vor.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <img src="assets/img/seal-rose.webp" alt="" width="46" height="48">
+    <span class="footer__mark">THE DINNER SOCIETY</span>
+    <div class="ornament" aria-hidden="true"><span></span></div>
+    <small>An exclusive Murder Mystery Experience</small>
+    <small class="footer__credit">Ein Projekt von <a href="https://beki-byte.github.io/Betul-kilic" target="_blank" rel="noopener">Betül</a></small>
+  </div>
+</footer>
+
+<div class="proto-badge">Design-Prototyp</div>
+
+<!--JS-->
+<script src="js/main.js"></script>
+<!--/JS-->
+</body>
+</html>
