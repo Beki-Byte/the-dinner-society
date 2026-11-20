@@ -40,6 +40,7 @@ export function baueHtml({ modell, verbrauch, gerippe: g, szenen, hefte, spoiler
 
   const hefteHtml = g.figuren.map((f) => {
     const h = hefte[f.id];
+    if (!h) return `<details class="heft"><summary>Rollenheft: ${esc(f.name)} <small>${esc(f.beruf)} · folgt noch</small></summary><p>Dieses Heft ist noch nicht erzeugt.</p></details>`;
     const seiten = h.runden.map((r) => {
       const runde = RUNDEN[r.nr - 1];
       const szenenDerRunde = SZENEN.filter((s) => s.runde === r.nr);

@@ -63,7 +63,7 @@ async function callModel(prompt, was) {
   verbrauch.eingabe += antwort.u.eingabe;
   verbrauch.ausgabe += antwort.u.ausgabe;
   verbrauch.neuronen += antwort.u.neuronen;
-  console.log(`  ${was}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  console.log(`  ${was}: ${((Date.now() - t) / 1000).toFixed(1)} s, ${Math.round(antwort.u.neuronen)} Neuronen, ${antwort.u.ausgabe} Tokens (Summe ${Math.round(verbrauch.neuronen)})`);
   return antwort.text;
 }
 

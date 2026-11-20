@@ -36,7 +36,28 @@ const beweisVon = (g, id) => g.beweise?.find((b) => b.id === id);
 export function leseJson(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b <= a) throw new Error("Keine JSON-Antwort");
-  return JSON.parse(text.slice(a, b + 1));
+  const roh = text.slice(a, b + 1);
+  try { return JSON.parse(roh); } catch (e) {
+    try { return JSON.parse(repariere(roh)); } catch { throw e; }
+  }
+}
+// Häufigster Fehler der KI: Anführungszeichen mitten im deutschen Text ("Er sagte "nein"").
+// Ein " innerhalb eines Textes, nach dem kein , : } ] folgt, wird maskiert. Zeilenumbrüche im Text auch.
+function repariere(t) {
+  let aus = "", inText = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inText && c === "\\") { aus += c + t[i + 1]; i++; continue; }
+    if (c === '"') {
+      if (!inText) { inText = true; aus += c; continue; }
+      const rest = t.slice(i + 1).match(/^\s*(.)/);
+      if (!rest || ",:}]".includes(rest[1])) { inText = false; aus += c; } else aus += '\\"';
+      continue;
+    }
+    if (inText && c === "\n") { aus += "\\n"; continue; }
+    aus += c;
+  }
+  return aus.replace(/,\s*([}\]])/g, "$1");
 }
 
 // Ein Geständnis in einer gesprochenen Zeile wäre ein Spoiler für den ganzen Tisch.
@@ -118,7 +139,7 @@ export function promptBeweise(k, eingabe) {
   const anzahl = LETZTE * BEWEISE_PRO_RUNDE;
   return `${REGELN}
 
-AUFGABE: Zu diesem Krimi-Dinner-Fall planst du die Beweisstücke, was im Lauf des Abends herauskommt, und die Szenen.
+AUFGABE: Zu diesem Krimi-Dinner-Fall planst du die Beweisstücke und die Szenen.
 Sprache: ${eingabe.sprache}. ${ABLAUF_TEXT}
 
 DER FALL (geheim):
@@ -145,14 +166,8 @@ BEWEISSTÜCKE, genau ${anzahl} (B1 bis B${anzahl}), ${BEWEISE_PRO_RUNDE} pro Run
   damit die letzte Runde nicht zu leicht wird.
 - Alles passt zur Zeitleiste und zur Wahrheit der Figuren.
 
-ENTHÜLLUNGEN: Was im Lauf des Abends herauskommt, weil ein Beweisstück eine Figur dazu zwingt.
-- Jede Figur hat 2 bis 3 Enthüllungen in den Runden 2 bis ${LETZTE}. "wegen" nennt das Stück, das sie erzwingt;
-  das Stück kommt in einer früheren Szene oder in derselben Szene vorher auf den Tisch.
-- Unschuldige geben dabei nach und nach ihr Geheimnis und ihre wahre Tatzeit-Geschichte zu.
-  Der Täter gibt nur Harmloses oder eine neue Lüge zu, nie die Tat.
-
 SZENENPLAN: ${SZENEN.length} Szenen (je Runde Szene 1 und 2). Für jede Szene: worum es geht (3 bis 4 Sätze),
-welche Beweisstücke darin auf den Tisch kommen, welche Enthüllungen darin geschehen.
+welche Beweisstücke darin auf den Tisch kommen.
 - Runde 1, Szene 1: Kennenlernen. Jede Figur stellt sich vor, erzählt ihre Verbindung zum Opfer und ihr Alibi. Noch keine Beweise.
 - Runde 1, Szene 2: die ersten Unstimmigkeiten, die Stücke der Runde 1 kommen.
 - Runde 2: erste Vorwürfe. Runde 3: Geheimnisse fliegen auf, Bündnisse zerbrechen.
@@ -164,7 +179,6 @@ und welche falschen Fährten es gab und warum sie falsch waren.
 
 FORMAT (JSON):
 {"beweise":[{"id":"B1","runde":1,"name":"","gebracht_von":"F3","fundort":"","text":"Wortlaut oder Beschreibung zum Ausdrucken","zeigt_auf":["F1","F2"],"entscheidend":false,"verbindet_mit":""}],
- "enthuellungen":[{"figur":"F2","runde":2,"szene":1,"wegen":"B1","was":"was die Figur zugeben muss, 1 bis 2 Sätze"}],
  "szenen":[{"runde":1,"szene":1,"worum":"","beweise":[]}],
  "aufloesung":""}`;
 }
@@ -204,20 +218,6 @@ export function pruefeBeweise(k, p) {
   }
   const letzte = bw.filter((b) => b.runde === LETZTE && (b.zeigt_auf || []).includes(k.taeter)).length;
   if (letzte > 2) fehler.push(`In Runde ${LETZTE} belasten ${letzte} Stücke den Täter, höchstens 2`);
-  // Enthüllungen
-  const en = Array.isArray(p.enthuellungen) ? p.enthuellungen : [];
-  for (const f of ids) if (en.filter((e) => e.figur === f).length < 2) fehler.push(`${f} braucht mindestens 2 Enthüllungen`);
-  const pos = (runde, szene) => runde * 10 + szene;
-  for (const e of en) {
-    const b = bw.find((x) => x.id === e.wegen);
-    if (!ids.includes(e.figur) || !e.was) fehler.push("Eine Enthüllung hat keine Figur oder keinen Text");
-    if (!b) fehler.push(`Enthüllung von ${e.figur}: "wegen" muss ein Beweisstück sein`);
-    if (!(e.runde >= 2 && e.runde <= LETZTE)) fehler.push(`Enthüllung von ${e.figur}: Runde 2 bis ${LETZTE}`);
-    if (!(e.szene >= 1 && e.szene <= SZENEN_PRO_RUNDE)) fehler.push(`Enthüllung von ${e.figur}: szene muss 1 oder 2 sein`);
-    const bSzene = (p.szenen || []).find((s) => (s.beweise || []).includes(e.wegen));
-    if (b && bSzene && pos(bSzene.runde, bSzene.szene) > pos(e.runde, e.szene)) fehler.push(`Enthüllung von ${e.figur} kommt vor dem Beweisstück ${e.wegen}`);
-    if (e.figur === k.taeter && gesteht(e.was)) fehler.push("Der Täter gesteht in einer Enthüllung");
-  }
   // Szenenplan
   const sz = Array.isArray(p.szenen) ? p.szenen : [];
   for (const s of SZENEN) if (!sz.find((x) => x.runde === s.runde && x.szene === s.szene && x.worum)) fehler.push(`Szene ${s.key} fehlt im Plan`);
@@ -227,6 +227,59 @@ export function pruefeBeweise(k, p) {
   }
   if ((sz.find((s) => s.runde === 1 && s.szene === 1)?.beweise || []).length) fehler.push("Runde 1, Szene 1 ist das Kennenlernen, ohne Beweisstücke");
   if (!p.aufloesung || p.aufloesung.length < 300) fehler.push("Die Auflösung fehlt oder ist zu kurz");
+  return [...new Set(fehler)];
+}
+
+
+/* ---------- Schritt 2b: Enthüllungen ---------- */
+export function promptEnthuellungen(g, eingabe) {
+  const name = (id) => nameVon(g, id);
+  return `${REGELN}
+
+AUFGABE: Lege fest, was jede Figur im Lauf des Abends zugeben muss. Sprache: ${eingabe.sprache}. ${ABLAUF_TEXT}
+
+DER FALL (geheim): Opfer: ${g.opfer.name}, ${g.opfer.wer}. Tat: ${g.tat.zeit}, ${g.tat.ort}. ${g.tat.hergang}
+Täter: ${g.taeter} (${name(g.taeter)}).
+Figuren:
+${g.figuren.map((f) => `${f.id} ${f.name}. Geheimnis: ${f.geheimnis}. Erzählt als Alibi: ${f.alibi}. Wahrheit: ${f.wahrheit}`).join("\n")}
+Beweisstücke und in welcher Szene sie auf den Tisch kommen:
+${g.beweise.map((b) => { const s = g.szenen.find((x) => (x.beweise || []).includes(b.id)); return `${b.id} Runde ${s?.runde}, Szene ${s?.szene}: "${b.name}", belastet ${(b.zeigt_auf || []).join(", ")}. ${b.text}`; }).join("\n")}
+
+REGELN:
+- Jede der ${g.figuren.length} Figuren (${g.figuren.map((f) => f.id).join(", ")}) hat GENAU 2 Enthüllungen, also ${g.figuren.length * 2} Einträge.
+- "runde" ist 2, 3 oder ${LETZTE} (nie 1), "szene" ist 1 oder 2.
+- "wegen" nennt das Beweisstück, das die Figur zum Reden zwingt. Es kommt in einer früheren Szene oder in derselben Szene auf den Tisch.
+  Am besten ein Stück, das diese Figur belastet.
+- Unschuldige geben nach und nach ihr Geheimnis und ihre wahre Geschichte zur Tatzeit zu. Der Täter gibt nur Harmloses
+  oder eine neue Lüge zu, nie die Tat.
+- "was": 1 bis 2 Sätze, was die Figur zugibt. Namen statt Kürzel.
+
+FORMAT (JSON):
+{"enthuellungen":[{"figur":"F1","runde":2,"szene":1,"wegen":"B1","was":""}]}`;
+}
+
+export function pruefeEnthuellungen(k, p) {
+  const fehler = [];
+  const ids = k.figuren.map((f) => f.id);
+  const bw = k.beweise;
+  const pos = (runde, szene) => runde * 10 + szene;
+  const bSzene = (id) => (k.szenen || []).find((s) => (s.beweise || []).includes(id));
+  // Ungültige Einträge werfen wir still weg, solange jede Figur danach noch genug hat.
+  const gueltig = (e) => ids.includes(e.figur) && e.was && bw.some((x) => x.id === e.wegen) && e.runde >= 2 && e.runde <= LETZTE &&
+    e.szene >= 1 && e.szene <= SZENEN_PRO_RUNDE && pos(bSzene(e.wegen)?.runde, bSzene(e.wegen)?.szene) <= pos(e.runde, e.szene);
+  if (Array.isArray(p.enthuellungen) && ids.every((f) => p.enthuellungen.filter((e) => e.figur === f && gueltig(e)).length >= 2)) p.enthuellungen = p.enthuellungen.filter(gueltig);
+  const en = Array.isArray(p.enthuellungen) ? p.enthuellungen : [];
+  for (const f of ids) if (en.filter((e) => e.figur === f).length < 2) fehler.push(`${f} braucht mindestens 2 Enthüllungen`);
+  for (const e of en) {
+    const b = bw.find((x) => x.id === e.wegen);
+    if (!ids.includes(e.figur) || !e.was) fehler.push("Eine Enthüllung hat keine Figur oder keinen Text");
+    if (!b) fehler.push(`Enthüllung von ${e.figur}: "wegen" muss ein Beweisstück sein`);
+    if (!(e.runde >= 2 && e.runde <= LETZTE)) fehler.push(`Enthüllung von ${e.figur}: Runde 2 bis ${LETZTE}`);
+    if (!(e.szene >= 1 && e.szene <= SZENEN_PRO_RUNDE)) fehler.push(`Enthüllung von ${e.figur}: szene muss 1 oder 2 sein`);
+    const bSzene = (k.szenen || []).find((s) => (s.beweise || []).includes(e.wegen));
+    if (b && bSzene && pos(bSzene.runde, bSzene.szene) > pos(e.runde, e.szene)) fehler.push(`Enthüllung von ${e.figur} kommt vor dem Beweisstück ${e.wegen}`);
+    if (e.figur === k.taeter && gesteht(e.was)) fehler.push("Der Täter gesteht in einer Enthüllung");
+  }
   return [...new Set(fehler)];
 }
 
@@ -287,7 +340,15 @@ SO SOLL DIE SZENE KLINGEN:
 - 25 bis 30 Zeilen. Jede der ${g.figuren.length} Figuren spricht mindestens 3 Mal.
 - Ein echtes Gespräch, kein Reihum-Aufsagen. Fast jede Zeile knüpft an die davor an: antwortet, widerspricht, hakt nach,
   spricht jemanden mit Namen an. Wer gefragt wird, antwortet als Nächstes. Auch kleine Momente: jemand schenkt nach, lacht nervös, wird unterbrochen.
-- Jede Zeile 1 bis 3 Sätze, so wie Menschen am Tisch reden. Niemand spricht sich selbst mit Namen an.
+- Jede Zeile 2 bis 4 Sätze (im Schnitt etwa 25 Wörter), so wie Menschen am Tisch reden: mit Einzelheiten, Erinnerungen,
+  Gefühlen, kleinen Seitenhieben. Keine Telegramm-Sätze wie "Ich war im Garten." Niemand spricht sich selbst mit Namen an.
+- Kein Reihum: Nie sagen mehrere Figuren nacheinander dasselbe Muster auf (z. B. jeder nur "Ich bin X" oder jeder nur sein Alibi).
+  Nach jeder Vorstellung oder Aussage reagiert jemand darauf, fragt nach, erinnert sich an etwas oder zweifelt.
+
+SO KLINGT ES GUT (nur Stilbeispiel, andere Personen):
+Greta: Du warst um neun noch im Weinkeller, Paul? Ich dachte, du hasst den Geruch von altem Fass.
+Paul: Ich hasse ihn immer noch. Aber Onkel Ernst wollte mir unbedingt den Jahrgang zeigen, den er für die Hochzeit aufhebt, und man sagt Onkel Ernst nicht nein.
+Greta: Komisch. Mir hat er erzählt, die Hochzeit findet gar nicht statt.
 - Bringt eine Figur ein Beweisstück, steht in genau dieser Zeile bei "beweis" seine Nummer (z. B. "B4"), sonst "".
   Die Belasteten reagieren direkt danach.
 - In den Zeilen stehen Namen, nie Kürzel wie F1 oder B4.
@@ -304,10 +365,19 @@ export function pruefeSzene(g, s, sc) {
   const plan = g.szenen.find((x) => x.runde === s.runde && x.szene === s.szene);
   const zeilen = Array.isArray(sc.zeilen) ? sc.zeilen : [];
   const ids = g.figuren.map((f) => f.id);
-  for (const z of zeilen) z.text = ohneKuerzel(g, z.text);
+  // Manchmal schreibt die KI den Namen statt des Kürzels in "figur"; das bessern wir selbst aus.
+  for (const z of zeilen) {
+    if (!ids.includes(z.figur)) {
+      const f = g.figuren.find((f) => f.name === z.figur) || g.figuren.find((f) => String(z.figur || "").includes(vornameVon(f.name)));
+      if (f) z.figur = f.id;
+    }
+    z.text = ohneKuerzel(g, z.text);
+  }
   sc.leitfragen = (sc.leitfragen || []).map((x) => ohneKuerzel(g, x));
   sc.auftakt = ohneKuerzel(g, sc.auftakt);
   if (zeilen.length < 23) fehler.push(`zu wenige Zeilen (${zeilen.length}), es müssen 25 bis 30 sein`);
+  const schnitt = zeilen.reduce((a, z) => a + String(z.text || "").split(/\s+/).length, 0) / Math.max(1, zeilen.length);
+  if (schnitt < 15) fehler.push(`die Zeilen sind zu knapp (im Schnitt ${Math.round(schnitt)} Wörter), schreibe 2 bis 4 Sätze pro Zeile, etwa 25 Wörter`);
   if (zeilen.length > 34) fehler.push(`zu viele Zeilen (${zeilen.length}), es müssen 25 bis 30 sein`);
   for (const id of ids) {
     const n = zeilen.filter((z) => z.figur === id).length;
@@ -530,7 +600,11 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}, speicher =
   const plan = await mitPruefung("beweise",
     (h) => promptBeweise(kern, eingabe) + (h ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${h}` : ""),
     (x) => pruefeBeweise(kern, x), callModel, log, speicher, 4);
-  const g = { ...kern, ...plan };
+  const g0 = { ...kern, ...plan };
+  const enth = await mitPruefung("enthuellungen",
+    (h) => promptEnthuellungen(g0, eingabe) + (h ? `\n\nDein letzter Versuch hatte Fehler, vermeide sie: ${h}` : ""),
+    (x) => pruefeEnthuellungen(g0, x), callModel, log, speicher, 4);
+  const g = { ...g0, ...enth };
   for (const b of g.beweise) { b.text = ohneKuerzel(g, b.text); b.fundort = ohneKuerzel(g, b.fundort); }
   for (const e of g.enthuellungen) e.was = ohneKuerzel(g, e.was);
 

@@ -26,7 +26,7 @@ const plan = { beweise, enthuellungen, szenen: szenenPlan, aufloesung: "Auflösu
 const szene = (prompt) => {
   const s = SZENEN.find((x) => prompt.includes(`Szene ${x.szene} von Runde ${x.runde}`));
   const p = szenenPlan.find((x) => x.runde === s.runde && x.szene === s.szene);
-  const zeilen = Array.from({ length: 26 }, (_, i) => ({ figur: ids[i % N], text: `Zeile ${i + 1} in Szene ${s.key}`, beweis: "" }));
+  const zeilen = Array.from({ length: 26 }, (_, i) => ({ figur: ids[i % N], text: `Zeile ${i + 1} in Szene ${s.key}, und dazu noch ein paar Wörter, damit die Zeile lang genug für die Prüfung ist.`, beweis: "" }));
   for (const b of p.beweise) { const z = zeilen.findIndex((z, i) => z.figur === beweise.find((x) => x.id === b).gebracht_von && !z.beweis && i > 2); zeilen[z].beweis = b; }
   return { auftakt: "Der Gang wird serviert.", zeilen, leitfragen: ["a?", "b?", "c?"] };
 };
@@ -36,7 +36,7 @@ const heft = (taeter) => ({ innenseite: "i", runden: [1, 2, 3, 4].map((nr) => ({
   plaedoyer: { verteidigung: "Ich verteidige mich. ".repeat(10), anstoesse: ["a", "b", "c"] } });
 
 const fall = await erzeugeFall(eingabe, async (p, was) => JSON.stringify(
-  was === "kern" ? kern : was === "beweise" ? plan : was.startsWith("szene") ? szene(p) : was.startsWith("lektorat") ? { aenderungen: [{ nr: 1, text: "Geändert." }] } : heft(was === "heft F2")), console.log);
+  was === "kern" ? kern : was === "beweise" ? plan : was === "enthuellungen" ? { enthuellungen } : was.startsWith("szene") ? szene(p) : was.startsWith("lektorat") ? { aenderungen: [{ nr: 1, text: "Geändert." }] } : heft(was === "heft F2")), console.log);
 console.assert(Object.keys(fall.szenen).length === 8, "Es fehlen Szenen");
 console.assert(fall.szenen["1.1"].zeilen[0].text === "Geändert.", "Lektorat wurde nicht übernommen");
 console.assert(fall.spoiler.length === 0, "Spoiler-Prüfung schlägt falsch an: " + fall.spoiler);
