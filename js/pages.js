@@ -34,7 +34,7 @@
 
     // Geheimer Fall-Link, den es nicht gibt: anderer Text.
     // Im Prototyp auch mit ?akte zum Ansehen.
-    if (/^\/fall\//.test(location.pathname) || /[?&]akte\b/.test(location.search)) {
+    if (/^\/fall\//.test(location.pathname) || /[?&]akte\b/.test(location.search) || location.hash === "#akte") {
       document.querySelectorAll("[data-text-akte]").forEach(function (el) {
         el.textContent = el.getAttribute("data-text-akte");
       });
