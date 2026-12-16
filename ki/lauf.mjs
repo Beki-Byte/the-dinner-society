@@ -5,6 +5,7 @@
 import { writeFile, readFile, mkdir } from "node:fs/promises";
 import { erzeugeFall } from "./pipeline.mjs";
 import { baueHtml } from "./heft-html.mjs";
+import { baueDruck } from "./beweise-druck.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
 const modell = process.argv[2] || "@cf/openai/gpt-oss-120b";
@@ -87,5 +88,6 @@ const speicher = { lade: (was) => teile[was], merke: async (was, wert) => { teil
 const fall = await erzeugeFall(eingabe, callModel, (m) => console.log(m), speicher);
 await writeFile(`${ziel}/fall-${name}.json`, JSON.stringify({ modell, eingabe, verbrauch, ...fall }, null, 2));
 await writeFile(`${ziel}/fall-${name}.html`, baueHtml({ modell, verbrauch, ...fall }));
+await writeFile(`${ziel}/beweise-${name}.html`, baueDruck(fall));
 console.log("Verbrauch:", JSON.stringify(verbrauch));
 console.log("Gespeichert in", ziel);

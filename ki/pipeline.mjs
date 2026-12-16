@@ -537,6 +537,120 @@ export function pruefeHeft(g, figur, h) {
   return fehler;
 }
 
+/* ---------- Schritt 5: Beweisstücke zum Ausdrucken ---------- */
+// Die KI schreibt jedes Schriftstück vollständig aus (Brief, Testament, Telegramm ...).
+// Gegenstände bekommen eine Fundkarte und einen Tipp, wie man sie mit Dingen aus dem Haushalt nachbaut.
+export const STILE = ["brief", "testament", "telegramm", "quittung", "kontoauszug", "zeitung", "notiz", "urkunde", "foto", "karte"];
+const fallJahr = (g, eingabe) => Number((`${eingabe?.thema || ""} ${g.schauplatz} ${g.anlass} ${g.einleitung}`.match(/\b(1[6-9]\d\d|20\d\d)\b/) || [])[1]) || null;
+
+function szeneZuBeweis(g, szenen, id) {
+  for (const s of SZENEN) {
+    const z = szenen[s.key]?.zeilen || [];
+    const i = z.findIndex((x) => x.beweis === id);
+    if (i >= 0) return z.slice(i, i + 4).map((x) => `${nameVon(g, x.figur)}: ${x.text}`).join("\n");
+  }
+  return "";
+}
+
+export function promptSchriftstuecke(g, eingabe, szenen, runde, hinweis = "") {
+  const stuecke = g.beweise.filter((b) => b.runde === runde);
+  const jahr = fallJahr(g, eingabe);
+  return `${REGELN}
+
+AUFGABE: Du gestaltest die Beweisstücke eines Krimi-Dinners zum Ausdrucken. Die Gäste nehmen sie in die Hand und lesen sie laut vor,
+also müssen sie echt wirken: ein Brief hat Ort, Datum, Anrede, Text und Unterschrift; ein Testament hat eine Überschrift, nummerierte
+Bestimmungen, Ort, Datum und Unterschrift; ein Telegramm ist knapp, in Großbuchstaben, mit STOP; eine Quittung hat Posten und Beträge.
+Sprache: ${eingabe.sprache}. Schauplatz: ${g.schauplatz}. Anlass: ${g.anlass}.${jahr ? ` Das Jahr des Falls ist ${jahr}: kein Datum danach, nichts, was es ${jahr} noch nicht gab.` : ""}
+
+TATSACHEN:
+${faktenblatt(g)}
+Zeitleiste: ${g.zeitleiste.map((z) => `${z.zeit} ${z.was}`).join(" | ")}
+Nur für dich: Täter ist ${nameVon(g, g.taeter)}. Kein Beweisstück verrät das direkt.
+
+DIE ${stuecke.length} STÜCKE DIESER RUNDE (Runde ${runde}):
+${stuecke.map((b) => `${b.id} "${b.name}". Gebracht von ${nameVon(g, b.gebracht_von)}, gefunden: ${b.fundort}. Belastet: ${(b.zeigt_auf || []).map((i) => nameVon(g, i)).join(", ")}.
+   Inhalt laut Plan: ${b.text}
+   So wird es am Tisch vorgestellt:
+   ${szeneZuBeweis(g, szenen, b.id).replace(/\n/g, "\n   ") || "(keine Zeile)"}`).join("\n")}
+${hinweis ? `\nDein letzter Versuch hatte Fehler, vermeide sie diesmal: ${hinweis}\n` : ""}
+REGELN:
+- "art": "dokument" für alles mit Text (Brief, Testament, Telegramm, Quittung, Kontoauszug, Zeitungsausschnitt, Notiz, Urkunde,
+  Foto mit Beschriftung, Karte), sonst "gegenstand" (Glas, Schlüssel, Fläschchen, Stoffrest, Fleck).
+- "stil" bei Dokumenten, eines von: ${STILE.join(", ")}.
+- Dokumente: "text" ist der vollständige Wortlaut, wie er auf dem Papier steht, mit Absätzen (\\n). Brief und Testament 80 bis 160 Wörter,
+  Zeitungsausschnitt 60 bis 120 Wörter mit Überschrift in "kopf", Telegramm, Quittung, Notiz und Karte 15 bis 60 Wörter.
+  Beim Foto beschreibt "text" das Bild in 2 bis 3 Sätzen, "vermerk" ist die Beschriftung auf der Rückseite.
+- Der Wortlaut passt genau zu dem, was die Figuren am Tisch darüber sagen, zur Zeitleiste und zum Inhalt laut Plan. Er belastet genau
+  die genannten Figuren und lässt Raum für Deutung. Er nennt den Täter nicht als Mörder und enthält kein Geständnis.
+- Ein Stück, das eine Figur belastet, darf ihren Namen enthalten, aber auch Unschuldige kommen darin vor.
+- "kopf": Briefkopf, Absender, Name der Zeitung, Firma oder Behörde (erfunden, passend zur Zeit). "ort_datum", "anrede", "gruss",
+  "unterschrift" nur, wenn es zum Stil passt, sonst "". "vermerk": ein Stempel, eine Randnotiz oder ein handschriftlicher Zusatz, sonst "".
+- Gegenstände: "beschreibung" 2 bis 4 Sätze für die Fundkarte, die laut vorgelesen wird (was man sieht, riecht, ertastet).
+  "basteln": 1 bis 3 Sätze für die Person, die den Abend vorbereitet: wie man das Stück mit Dingen aus dem Haushalt nachstellt.
+  Bei Dokumenten steht in "basteln" ein kurzer Tipp für die echte Wirkung (z. B. Papier mit Tee färben, Ecke abreißen) oder "".
+- Beträge in der Währung der Zeit und des Ortes${jahr && jahr < 2002 ? ` (${jahr} in Deutschland: D-Mark, kein Euro)` : ""}. Abkürzungen von Namen nur, wenn die Figur
+  am Tisch klar erkennbar ist.
+- "vermerk" ist etwas, das wirklich auf dem Papier steht (Stempeltext, Randnotiz mit Wortlaut), keine Beschreibung wie "Unterschrift wirkt unsicher".
+- "basteln" schlägt nichts Gefährliches vor (keine Scherben, kein echtes Gift, kein Feuer).
+- Nichts in diesen Texten verrät, welches Stück entscheidend ist. Keine Kürzel wie F1 oder B4, immer Namen.
+
+FORMAT (JSON):
+{"stuecke":[{"id":"${stuecke[0]?.id || "B1"}","art":"dokument","stil":"brief","kopf":"","ort_datum":"","anrede":"","text":"","gruss":"","unterschrift":"","vermerk":"","beschreibung":"","basteln":""}]}`;
+}
+
+export function pruefeSchriftstuecke(g, eingabe, runde, x) {
+  const fehler = [];
+  const soll = g.beweise.filter((b) => b.runde === runde);
+  const liste = Array.isArray(x.stuecke) ? x.stuecke : [];
+  const jahr = fallJahr(g, eingabe);
+  const t = g.figuren.find((f) => f.id === g.taeter);
+  for (const b of soll) {
+    const s = liste.find((y) => y.id === b.id);
+    if (!s) { fehler.push(`${b.id} fehlt`); continue; }
+    for (const k of ["kopf", "ort_datum", "anrede", "text", "gruss", "unterschrift", "vermerk", "beschreibung", "basteln"]) s[k] = ohneKuerzel(g, s[k] || "");
+    const { id: _id, art: _art, stil: _stil, ...texte } = s;
+    const alles = Object.values(texte).join(" ");
+    if (s.art === "gegenstand") {
+      if (s.beschreibung.length < 80) fehler.push(`${b.id}: die Fundkarte braucht 2 bis 4 Sätze Beschreibung`);
+      if (!s.basteln) fehler.push(`${b.id}: basteln fehlt`);
+    } else {
+      if (!STILE.includes(s.stil)) s.stil = /brief/i.test(b.name) ? "brief" : "notiz";
+      const w = s.text.split(/\s+/).filter(Boolean).length;
+      const min = ["brief", "testament"].includes(s.stil) ? 70 : s.stil === "zeitung" ? 50 : s.stil === "foto" ? 20 : 12;
+      if (w < min) fehler.push(`${b.id} (${s.stil}): der Wortlaut ist zu kurz (${w} Wörter, mindestens ${min})`);
+    }
+    if (KUERZEL.test(alles)) fehler.push(`${b.id}: Kürzel statt Name`);
+    if (gesteht(alles)) fehler.push(`${b.id}: klingt wie ein Geständnis`);
+    if (/(m[öo]rder|t[äa]ter)(in)?\b/i.test(alles) && alles.includes(t.name)) fehler.push(`${b.id}: nennt den Täter als Mörder`);
+    // Das entscheidende Stück darf den Täter nur nennen, wenn es eine zweite belastete Figur genauso nennt
+    const nenntTaeter = alles.includes(t.name) || (alles.includes(vornameVon(t.name)) && alles.includes(nachnameVon(t.name)));
+    const nenntAndere = (b.zeigt_auf || []).filter((i) => i !== g.taeter).some((i) => alles.includes(nameVon(g, i)));
+    if (b.entscheidend && nenntTaeter && !nenntAndere) fehler.push(`${b.id}: das entscheidende Stück nennt nur den Täter; nenne ${(b.zeigt_auf || []).filter((i) => i !== g.taeter).map((i) => nameVon(g, i)).join(" oder ")} genauso`);
+    if (/entscheidend|beweist eindeutig|der beweis dafür/i.test(alles)) fehler.push(`${b.id}: verrät, dass es wichtig ist`);
+    if (jahr && jahr < 2002 && /€|\bEuro\b/.test(alles)) fehler.push(`${b.id}: ${jahr} gab es noch keinen Euro, schreibe D-Mark oder die Währung der Zeit`);
+    if (/\b(wirkt|scheint|sieht aus)\b/i.test(s.vermerk || "")) fehler.push(`${b.id}: vermerk muss Text sein, der auf dem Papier steht, keine Beschreibung`);
+    if (/zerbrich|scherben|anzünden|feuer/i.test(s.basteln || "")) fehler.push(`${b.id}: basteln darf nichts Gefährliches vorschlagen`);
+    if (jahr) for (const m of alles.matchAll(/\b(1[6-9]\d\d|20\d\d)\b/g)) if (Number(m[1]) > jahr) { fehler.push(`${b.id}: Jahr ${m[1]} liegt nach dem Fall (${jahr})`); break; }
+  }
+  return [...new Set(fehler)];
+}
+
+export async function erzeugeSchriftstuecke(g, eingabe, szenen, callModel, log = () => {}, speicher = null) {
+  const alle = {}, offen = [];
+  for (const r of RUNDEN) {
+    let x;
+    try {
+      x = await mitPruefung(`schriftstuecke ${r.nr}`, (h) => promptSchriftstuecke(g, eingabe, szenen, r.nr, h), (y) => pruefeSchriftstuecke(g, eingabe, r.nr, y), callModel, log, speicher);
+    } catch (e) {
+      if (!e.bestes) throw e;
+      x = e.bestes.ergebnis; offen.push(`Beweisstücke Runde ${r.nr}: ${e.bestes.mangel.join("; ")}`);
+      await speicher?.merke(`schriftstuecke ${r.nr}`, x);
+    }
+    for (const s of x.stuecke || []) if (g.beweise.some((b) => b.id === s.id && b.runde === r.nr)) alle[s.id] = s;
+  }
+  return { schriftstuecke: alle, offen };
+}
+
 /* ---------- Spoiler-Prüfung ---------- */
 // Ohne KI über alles, was mehr als eine Person sieht: grobe, aber sichere Regeln.
 export function pruefeSpoiler(g, hefte, szenen) {
@@ -571,7 +685,7 @@ export function hinweise(g, szenen) {
 
 /* ---------- Ablauf ---------- */
 // Fragt die KI, prüft die Antwort und fragt bei Fehlern mit Hinweis bis zu dreimal neu.
-async function mitPruefung(was, baue, pruefe, callModel, log, speicher, versuche = 3) {
+export async function mitPruefung(was, baue, pruefe, callModel, log, speicher, versuche = 3) {
   const alt = await speicher?.lade(was);
   if (alt) { log(`${was}: aus dem Zwischenspeicher`); return alt; }
   let hinweis = "", bestes = null;
@@ -649,11 +763,13 @@ export async function erzeugeFall(eingabe, callModel, log = () => {}, speicher =
       hefte[f.id] = e.bestes.ergebnis; offen.push(`Heft ${f.name}: ${e.bestes.mangel.join("; ")}`);
     }
   }
+  const { schriftstuecke, offen: offenDruck } = await erzeugeSchriftstuecke(g, eingabe, szenen, callModel, log, speicher);
+  offen.push(...offenDruck);
   const spoiler = pruefeSpoiler(g, hefte, szenen);
   log(spoiler.length ? "Spoiler-Prüfung: " + spoiler.join("; ") : "Spoiler-Prüfung: nichts gefunden");
   const notizen = [...hinweise(g, szenen), ...offen];
   for (const n of notizen) log("Hinweis: " + n);
-  return { gerippe: g, szenen, hefte, spoiler, notizen };
+  return { gerippe: g, szenen, hefte, schriftstuecke, spoiler, notizen };
 }
 
 export { SZENEN };
