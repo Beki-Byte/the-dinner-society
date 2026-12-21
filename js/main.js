@@ -56,7 +56,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var note = form.querySelector(".formcard__note");
-      note.textContent = "Im Prototyp geht es hier noch nicht weiter.";
+      note.textContent = "Danke für dein Interesse! Eigene Fälle kannst du hier bald erstellen.";
     });
   }
 
